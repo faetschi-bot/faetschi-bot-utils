@@ -34,6 +34,7 @@ in your project.
 | Command | [`finish`](./commands/finish.md) | Asking a separate agent to review completed work for remaining bugs and improvements. |
 | Command | [`handoff-review`](./commands/handoff-review.md) | Producing a review handoff for another agent to review the work. |
 | Command | [`plan-feature`](./commands/plan-feature.md) | Turning a feature idea into a concrete implementation plan through a guided dialogue. |
+| Command | [`prune-instructions`](./commands/prune-instructions.md) | Auditing agent-facing docs and skills, replacing enforceable prose with code, lints, and tests, and proving by ablation which text still earns its context. |
 | Command | [`schedule-task`](./commands/schedule-task.md) | Defining a scheduled task (self-contained prompt, schedule, model) through a guided dialogue. |
 | Command | [`summary`](./commands/summary.md) | Summarizing the current session, optionally focused on a topic. |
 | Command | [`weigh`](./commands/weigh.md) | Comparing distinct approaches with trade-offs and a recommendation. |

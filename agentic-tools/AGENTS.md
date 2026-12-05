@@ -160,6 +160,7 @@ the OpenChamber port maps onto each CLI.
 | [`explore`](./commands/explore.md) | Getting a high-level orientation tour of an unfamiliar codebase. |
 | [`handoff-review`](./commands/handoff-review.md) | Producing a review handoff for another agent to review the work. |
 | [`plan-feature`](./commands/plan-feature.md) | Turning a feature idea into a concrete implementation plan through a guided dialogue. |
+| [`prune-instructions`](./commands/prune-instructions.md) | Auditing agent-facing docs and skills, replacing enforceable prose with code, lints, and tests, and proving by ablation which text still earns its context. |
 | [`schedule-task`](./commands/schedule-task.md) | Defining a scheduled task (self-contained prompt, schedule, model) through a guided dialogue. |
 | [`summary`](./commands/summary.md) | Summarizing the current session, optionally focused on a topic. |
 | [`weigh`](./commands/weigh.md) | Comparing distinct approaches with trade-offs and a recommendation. |
