@@ -1,17 +1,20 @@
 # agentic-tools
 
-Reusable skills and slash commands (and, later, hooks) for AI coding agents.
-Each skill is a `SKILL.md` with YAML frontmatter and a body of instructions an
-agent loads when a task matches; each command is a markdown prompt installed as
-a slash command in OpenCode, Pi, or Codex CLI. Installer guides are separate
-upstream setup instructions, not installable agent skills. The pack is
-language-agnostic: its skills and commands are text the agent reads, not
-programs that run in your project.
+Reusable prompts, skills, and slash commands (and, later, hooks) for AI coding
+agents. Prompt templates are standalone text for reuse or adaptation; each
+skill is a `SKILL.md` with YAML frontmatter and instructions an agent loads when
+a task matches; each command is a Markdown prompt installed as a slash command
+in OpenCode, Pi, or Codex CLI. Installer guides are separate upstream setup
+instructions, not installable agent skills. The pack is language-agnostic: its
+prompts, skills, and commands are text the agent reads, not programs that run
+in your project.
 
 ## Tools/Skills/Commands
 
 | Type | Tool/skill | Use it when |
 |------|------------|-------------|
+| Prompt collection | [`prompts/`](./prompts) | Browsing standalone prompt templates to reuse directly or adapt into commands. |
+| Skill | [`karpathy-guidelines`](./skills/karpathy-guidelines/SKILL.md) | Applying guidelines for simple, surgical code changes with explicit assumptions and verifiable goals. |
 | Skill | [`agent-friendly-code`](./skills/agent-friendly-code/SKILL.md) | Writing or changing code, auditing a codebase for agent-hostile structure, or setting up a project's agent instruction file. Applies the read-time cost bar. |
 | Skill | [`test-audit`](./skills/test-audit/SKILL.md) | Writing, changing, reviewing, or sweeping tests. Gates new tests at authoring time and audits existing tests for low-value, implementation-coupled, or duplicative coverage. |
 | Skill | [`state-audit`](./skills/state-audit/SKILL.md) | Finding implicit state machines and bugs, then assessing each flow for user, developer, and agent experience (UX/DX/AX) while preserving behavior. |
@@ -28,6 +31,7 @@ programs that run in your project.
 | Command | [`craft-goal`](./commands/craft-goal.md) | Turning an idea or task into a clear, verifiable Goal through a guided dialogue. |
 | Command | [`debug`](./commands/debug.md) | Investigating an issue to root cause before any fix is proposed. |
 | Command | [`explore`](./commands/explore.md) | Getting a high-level orientation tour of an unfamiliar codebase. |
+| Command | [`finish`](./commands/finish.md) | Asking a separate agent to review completed work for remaining bugs and improvements. |
 | Command | [`handoff-review`](./commands/handoff-review.md) | Producing a review handoff for another agent to review the work. |
 | Command | [`plan-feature`](./commands/plan-feature.md) | Turning a feature idea into a concrete implementation plan through a guided dialogue. |
 | Command | [`schedule-task`](./commands/schedule-task.md) | Defining a scheduled task (self-contained prompt, schedule, model) through a guided dialogue. |
@@ -36,6 +40,14 @@ programs that run in your project.
 | Command | [`workspace-review`](./commands/workspace-review.md) | Reviewing workspace changes for correctness, adequacy, and security. |
 | Command | [`prune-comments`](./commands/prune-comments.md) | Running one focused tranche of the comment sweep: deleting what the code shows, recording excuses as issues, keeping decision records. |
 | Install guide (not a skill) | [`Remotion`](./install/remotion.md) | Installing Remotion, its upstream agent skills, and proving a render on Claude Code, Codex, OpenCode, or Pi. |
+
+## Prompt templates
+
+The [`prompts/`](./prompts) directory contains portable, standalone prompt
+templates. They are included in the release package for browsing and copying,
+but are not installed or validated by the CLI. When a template should become an
+invokable slash command, adapt it into `commands/` and follow the
+[command authoring guide](#adding-a-command-maintainers).
 
 ## Requirements
 

@@ -1,7 +1,7 @@
 {
   "name": "agentic-tools",
   "version": "0.17.0",
-  "description": "Reusable skills and hooks for AI coding agents.",
+  "description": "Reusable prompts, skills, and slash commands for AI coding agents.",
   "keywords": [
     "agent",
     "skills",
@@ -30,6 +30,7 @@
     "bin",
     "lib",
     "skills",
+    "prompts",
     "commands",
     "install",
     "AGENTS.md",

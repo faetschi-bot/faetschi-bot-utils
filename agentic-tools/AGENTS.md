@@ -1,16 +1,17 @@
 # agentic-tools — agent guide
 
-A small, language-agnostic pack of skills and slash commands that AI coding
-agents can load. Each skill is a `SKILL.md` with YAML frontmatter
+A small, language-agnostic pack of prompts, skills, and slash commands for AI
+coding agents. Each skill is a `SKILL.md` with YAML frontmatter
 (`name`, `description`) and a body of instructions; each command is a
-`commands/<name>.md` prompt installed as a CLI slash command. This file is the
+`commands/<name>.md` prompt installed as a CLI slash command. Standalone prompt
+templates live in `prompts/` and are not installed by the CLI. This file is the
 canonical recipe; prefer it and `agentic-tools --help` over reading the source.
 
 ## What an agent needs
 
 | Capability | Why |
 |------------|-----|
-| Read access to this repo (or the release tarball) | To install the pack and read the skills. |
+| Read access to this repo (or the release tarball) | To install the pack and read the skills and prompts. |
 | Write access to the **target** project | To copy a skill into the agent's skills directory. |
 | Node 20+ | To run the `agentic-tools` validator. |
 
