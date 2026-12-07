@@ -163,6 +163,7 @@ the OpenChamber port maps onto each CLI.
 | [`prune-instructions`](./commands/prune-instructions.md) | Auditing agent-facing docs and skills, replacing enforceable prose with code, lints, and tests, and proving by ablation which text still earns its context. |
 | [`schedule-task`](./commands/schedule-task.md) | Defining a scheduled task (self-contained prompt, schedule, model) through a guided dialogue. |
 | [`summary`](./commands/summary.md) | Summarizing the current session, optionally focused on a topic. |
+| [`ui-smells`](./commands/ui-smells.md) | Auditing a UI for LLM slop — fake telemetry, leaked internals, purple auroras, card inception, emoji, and marketing copy — then fixing each at its root. |
 | [`weigh`](./commands/weigh.md) | Comparing distinct approaches with trade-offs and a recommendation. |
 | [`workspace-review`](./commands/workspace-review.md) | Reviewing workspace changes for correctness, adequacy, and security. |
 | [`prune-comments`](./commands/prune-comments.md) | Running one focused tranche of the comment sweep: deleting what the code shows, recording excuses as issues, keeping decision records. |

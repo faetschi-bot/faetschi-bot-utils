@@ -1,6 +1,6 @@
 {
   "name": "agentic-tools",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "Reusable prompts, skills, and slash commands for AI coding agents.",
   "keywords": [
     "agent",
