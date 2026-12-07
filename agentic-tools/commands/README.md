@@ -9,7 +9,8 @@ Ten commands are a **1:1 port of OpenChamber's built-in magic prompts**
 Source of truth: `packages/ui/src/lib/magicPrompts.ts` (the templates) and
 `packages/ui/src/components/chat/composer/submit/slashCommands.ts` (the command
 list). Every prompt part is copied verbatim; `clean-codebase-loop`,
-`prune-comments`, `finish`, and `prune-instructions` are written for this pack.
+`prune-comments`, `finish`, `prune-instructions`, `correct`, and
+`reduce-entropy` are written for this pack.
 
 ## How the port maps onto each CLI
 
