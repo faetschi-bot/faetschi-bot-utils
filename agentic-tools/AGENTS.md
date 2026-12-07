@@ -155,12 +155,14 @@ the OpenChamber port maps onto each CLI.
 |---------|-------------|
 | [`catch-up`](./commands/catch-up.md) | Returning to a project and needing the branch state, in-progress work, and next step. |
 | [`clean-codebase-loop`](./commands/clean-codebase-loop.md) | Running an autonomous whole-codebase simplification loop that ends in a PR or set of PRs. |
+| [`correct`](./commands/correct.md) | Turning repeated repo mistakes into architecture, types, lints, tests, and formal models, each proven against a real past bug. |
 | [`craft-goal`](./commands/craft-goal.md) | Turning an idea or task into a clear, verifiable Goal through a guided dialogue. |
 | [`debug`](./commands/debug.md) | Investigating an issue to root cause before any fix is proposed. |
 | [`explore`](./commands/explore.md) | Getting a high-level orientation tour of an unfamiliar codebase. |
 | [`handoff-review`](./commands/handoff-review.md) | Producing a review handoff for another agent to review the work. |
 | [`plan-feature`](./commands/plan-feature.md) | Turning a feature idea into a concrete implementation plan through a guided dialogue. |
 | [`prune-instructions`](./commands/prune-instructions.md) | Auditing agent-facing docs and skills, replacing enforceable prose with code, lints, and tests, and proving by ablation which text still earns its context. |
+| [`reduce-entropy`](./commands/reduce-entropy.md) | Running an incremental architecture-governance loop that removes duplication and coupling, enforces constraints in CI, and delivers reviewable branches. |
 | [`schedule-task`](./commands/schedule-task.md) | Defining a scheduled task (self-contained prompt, schedule, model) through a guided dialogue. |
 | [`summary`](./commands/summary.md) | Summarizing the current session, optionally focused on a topic. |
 | [`weigh`](./commands/weigh.md) | Comparing distinct approaches with trade-offs and a recommendation. |
