@@ -11,3 +11,7 @@
 *.jpg binary
 *.zip binary
 *.tgz binary
+
+# Preserve the supplied dataviz skill and reference files verbatim.
+agentic-tools/skills/dataviz/SKILL.md -text !eol whitespace=cr-at-eol
+agentic-tools/skills/dataviz/references/*.md -text !eol whitespace=cr-at-eol

@@ -148,6 +148,7 @@ the OpenChamber port maps onto each CLI.
 | [`deepen-simplify`](./skills/deepen-simplify/SKILL.md) | Deepening modules and simplifying interfaces in existing code. Behavior-preserving: ranked complexity audit, then one surgical change. |
 | [`prune-tests`](./skills/prune-tests/SKILL.md) | Pruning tests that guard no behavior. Vendored from `caldoai/skills`. |
 | [`prune-comments`](./skills/prune-comments/SKILL.md) | Deleting or sweeping comments, lowering a comment baseline, or continuing a comment ban. Sorts every comment into tautology, stale, excuse, or decision record; tranche-based, never grep-only. |
+| [`dataviz`](./skills/dataviz/SKILL.md) | Creating charts, plots, dashboards, or other data visualizations with accessible colors, marks, and interactions. Bundled with Claude Code. |
 
 ## Commands
 
@@ -178,12 +179,14 @@ the OpenChamber port maps onto each CLI.
 A skill can be copied from upstream instead of written here. Keep the source
 files verbatim, ship its `LICENSE`/`NOTICE.md` inside the skill directory so the
 attribution travels with `install`, and point at the upstream repo in the
-provenance note here. Two skills are vendored this way: `simple-english` from
+provenance note here. `simple-english` is vendored from
 [0xpili/simplified-technical-english](https://github.com/0xpili/simplified-technical-english),
-and `show-me` from
-[humanlayer/skills](https://github.com/humanlayer/skills).
-`prune-tests` is vendored verbatim from
+`show-me` from [humanlayer/skills](https://github.com/humanlayer/skills), and
+`prune-tests` verbatim from
 [caldoai/skills](https://github.com/caldoai/skills/tree/main/skills/prune-tests).
+`dataviz` is copied verbatim from the Claude Code bundled skill archive supplied
+by the maintainer; the archive did not include a license or notice. Its
+`NOTICE.md` records that provenance.
 
 ## Adding a skill (maintainers)
 

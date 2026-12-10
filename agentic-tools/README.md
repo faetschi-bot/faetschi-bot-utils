@@ -26,6 +26,7 @@ in your project.
 | Skill | [`deepen-simplify`](./skills/deepen-simplify/SKILL.md) | Deepening modules and simplifying interfaces in existing code. Behavior-preserving: ranked complexity audit, then one surgical change. |
 | Skill | [`prune-tests`](./skills/prune-tests/SKILL.md) | Pruning tests that guard no behavior. Vendored from `caldoai/skills`. |
 | Skill | [`prune-comments`](./skills/prune-comments/SKILL.md) | Deleting or sweeping comments, lowering a comment baseline, or continuing a comment ban. Sorts every comment into tautology, stale, excuse, or decision record. |
+| Skill | [`dataviz`](./skills/dataviz/SKILL.md) | Creating charts, plots, dashboards, or other data visualizations with accessible colors, marks, and interactions. Bundled with Claude Code. |
 | Command | [`catch-up`](./commands/catch-up.md) | Returning to a project and needing the branch state, in-progress work, and next step. |
 | Command | [`clean-codebase-loop`](./commands/clean-codebase-loop.md) | Running an autonomous whole-codebase simplification loop that ends in a PR or set of PRs. |
 | Command | [`craft-goal`](./commands/craft-goal.md) | Turning an idea or task into a clear, verifiable Goal through a guided dialogue. |
@@ -264,6 +265,13 @@ Vendored verbatim from
 behavior: tests of removed code, platform behavior, mocked units, type-system
 guarantees, and implementation details. It also directs the agent to remove
 production code that existed only for the deleted tests.
+
+### dataviz
+
+Copied verbatim from the Claude Code bundled skill archive supplied by the
+maintainer. It includes chart-selection and accessibility guidance, seven
+reference files, and JavaScript and Python palette validators. The supplied
+archive did not include a license or notice; see the skill's `NOTICE.md`.
 
 ### prune-comments
 
