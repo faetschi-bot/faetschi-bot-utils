@@ -10,6 +10,8 @@ Source of truth: `packages/ui/src/lib/magicPrompts.ts` (the templates) and
 `packages/ui/src/components/chat/composer/submit/slashCommands.ts` (the command
 list). Every prompt part is copied verbatim; `clean-codebase-loop`,
 `prune-comments`, `finish`, and `prune-instructions` are written for this pack.
+`product-audit` is an additional command adapted from
+[Brijr's product-audit gist](https://gist.github.com/brijr/6809932c3d9a703c55956f99fd6b307b).
 
 ## How the port maps onto each CLI
 
@@ -30,6 +32,12 @@ instructions, in that order. Nothing else about the text changes:
 | `/explore` | `explore.md` |
 | `/summary` | `summary.md` |
 | `/handoff-review` | `handoff-review.md` |
+
+Additional commands:
+
+| Command | Source |
+|---------|--------|
+| [`product-audit`](./product-audit.md) | [Brijr's product-audit gist](https://gist.github.com/brijr/6809932c3d9a703c55956f99fd6b307b) |
 
 OpenChamber fills template variables when the command runs (`/craft-goal
 <idea>` weaves the idea into the visible message; `/summary <topic>` focuses the

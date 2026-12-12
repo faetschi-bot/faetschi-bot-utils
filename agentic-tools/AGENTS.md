@@ -167,6 +167,7 @@ the OpenChamber port maps onto each CLI.
 | [`weigh`](./commands/weigh.md) | Comparing distinct approaches with trade-offs and a recommendation. |
 | [`workspace-review`](./commands/workspace-review.md) | Reviewing workspace changes for correctness, adequacy, and security. |
 | [`prune-comments`](./commands/prune-comments.md) | Running one focused tranche of the comment sweep: deleting what the code shows, recording excuses as issues, keeping decision records. |
+| [`product-audit`](./commands/product-audit.md) | Independently auditing a product and codebase, comparing it with a greenfield design, and producing a prioritized roadmap. |
 
 ## Installer guides
 
