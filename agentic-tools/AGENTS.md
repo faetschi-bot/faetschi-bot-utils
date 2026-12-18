@@ -31,6 +31,22 @@ cp -r agentic-tools /path/to/project/tools/agentic-tools
 git submodule add https://github.com/faetschi-bot/faetschi-bot-utils tools/faetschi-bot-utils
 ```
 
+## Install every skill from a checkout
+
+When asked to install all skills from a fresh clone of this repository, run the
+bundled installer from the monorepo root. The pack includes the vendored
+Matt Pocock skills, so this installs them with the rest of the collection:
+
+```bash
+node agentic-tools/bin/agentic-tools.mjs install --all --root agentic-tools --target agents --global
+```
+
+This installs to `~/.agents/skills`, which Codex and other agents that support
+the Agent Skills directory convention can discover. For a project-local install
+or another agent target, use the `install` options below. See
+[`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) for the
+vendoring and upstream update details.
+
 ## Verify before reporting success
 
 Always run the machine-readable check and require `"ok": true`:
@@ -149,6 +165,7 @@ the OpenChamber port maps onto each CLI.
 | [`prune-tests`](./skills/prune-tests/SKILL.md) | Pruning tests that guard no behavior. Vendored from `caldoai/skills`. |
 | [`prune-comments`](./skills/prune-comments/SKILL.md) | Deleting or sweeping comments, lowering a comment baseline, or continuing a comment ban. Sorts every comment into tautology, stale, excuse, or decision record; tranche-based, never grep-only. |
 | [`dataviz`](./skills/dataviz/SKILL.md) | Creating charts, plots, dashboards, or other data visualizations with accessible colors, marks, and interactions. Bundled with Claude Code. |
+| Matt Pocock skills | Engineering, productivity, in-progress, and miscellaneous skills vendored from [`mattpocock/skills`](https://github.com/mattpocock/skills); see [`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) for the complete list and update instructions. |
 
 ## Commands
 
@@ -174,6 +191,7 @@ the OpenChamber port maps onto each CLI.
 | Guide | Use it when |
 |-------|-------------|
 | [`install/remotion.md`](./install/remotion.md) | The user wants to install Remotion, install its upstream agent skills, or prove a render. This is a setup guide, not an agent skill; the `remotion` skill wraps it. |
+| [`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) | Installing all bundled skills from a fresh checkout, including the vendored Matt Pocock collection, or updating that vendored collection. |
 
 ## Vendored skills
 
@@ -188,6 +206,10 @@ provenance note here. `simple-english` is vendored from
 `dataviz` is copied verbatim from the Claude Code bundled skill archive supplied
 by the maintainer; the archive did not include a license or notice. Its
 `NOTICE.md` records that provenance.
+The 39 skills from `mattpocock/skills` are vendored at the commit recorded in
+each skill's `NOTICE.md`; the upstream MIT license is included with every skill.
+See [`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) for the
+included skill groups and update process.
 
 ## Adding a skill (maintainers)
 
