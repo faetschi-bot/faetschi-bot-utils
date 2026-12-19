@@ -60,11 +60,13 @@ then start a reviewer with the handoff.
 | Target | Location | Shape |
 |--------|----------|-------|
 | OpenCode | `.opencode/commands/` or `~/.config/opencode/commands/` | `<name>.md` |
+| Claude Code | `.claude/commands/` or `~/.claude/commands/` | `<name>.md` |
 | Pi | `.pi/prompts/` or `~/.pi/agent/prompts/` | `<name>.md` with `argument-hint` and a `$@` trailer |
 | Codex CLI | `.agents/skills/` (project or `~`) | `<name>/SKILL.md` with `name` frontmatter |
 
-Invoke as `/catch-up` in OpenCode and Pi; in Codex CLI use `/skills` or type
-`$catch-up`.
+Invoke as `/catch-up` in OpenCode, Claude Code, and Pi; in Codex CLI use
+`/skills` or type `$catch-up`. Commands are rendered per CLI and copied;
+`--link` applies to skills only.
 
 ## Adding a command
 

@@ -6,7 +6,7 @@ The pack is language-agnostic: its prompts, skills, and commands are text the ag
 
 - Prompt templates are standalone text for reuse or adaptation
 - Skill is a `SKILL.md` with YAML frontmatter and instructions an agent loads when a task matches
-- Command is a Markdown prompt installed as a slash command in OpenCode, Pi, or Codex CLI.
+- Command is a Markdown prompt installed as a slash command in OpenCode, Claude Code, Pi, or Codex CLI.
 - Installer guides are separate upstream setup instructions, not installable agent skills.
 
 ## Tools/Skills/Commands
@@ -97,10 +97,11 @@ agentic-tools install --all [options]            copy every skill (or command) i
 |------|---------|
 | `--root <path>` | package root to inspect (default: this package) |
 | `--commands` | work with the commands pack instead of the skills pack |
-| `--target <name>` | install preset: skills — `opencode` (default), `claude`, `agents`; commands — `opencode` (default), `pi`, `codex` |
+| `--target <name>` | install preset: skills — `opencode` (default), `claude`, `agents`, `codex`, `antigravity`; commands — `opencode` (default), `claude`, `pi`, `codex` |
 | `--global` | install to the user-global dir instead of the project |
 | `--dir <path>` | explicit destination dir (overrides `--target`/`--global`) |
 | `--all` | select every skill or command in the pack |
+| `--link` | skills only: symlink to the canonical `agents` store instead of copying (see [One shared copy across CLIs](#one-shared-copy-across-clis)) |
 | `--force` | overwrite existing skills or commands |
 | `--dry-run` | report what would be installed without writing anything |
 | `--json` | print a machine-readable result object |
@@ -145,6 +146,7 @@ npx agentic-tools install --all --global
 # Other presets, or an explicit destination directory
 npx agentic-tools install test-audit --target claude
 npx agentic-tools install test-audit --target agents --global
+npx agentic-tools install test-audit --target antigravity --global
 npx agentic-tools install --all --dir ./tools/skills
 ```
 
@@ -155,11 +157,45 @@ Targets (project / global):
 | `opencode` (default) | `.opencode/skills` | `~/.config/opencode/skills` |
 | `claude` | `.claude/skills` | `~/.claude/skills` |
 | `agents` | `.agents/skills` | `~/.agents/skills` |
+| `codex` | `.agents/skills` | `~/.agents/skills` |
+| `antigravity` | `.agents/skills` | `~/.gemini/config/skills` |
 
 It refuses to overwrite an existing skill directory unless you pass `--force`.
 Because the whole selection is checked before anything is copied, a single
 existing destination without `--force` refuses the entire batch. `install` also
 supports `--dry-run` to preview and `--json` for scripting.
+
+### One shared copy across CLIs
+
+Codex CLI, OpenCode, and Antigravity CLI read the shared `.agents/skills` store
+directly, so `agents` (and its alias `codex`) is the canonical target. Claude
+Code and the Antigravity IDE read their own directories; `--link` installs each
+skill there as a symlink to the canonical copy (a junction on Windows, so no
+admin rights are needed):
+
+```bash
+# Canonical copy for Codex CLI, OpenCode, and Antigravity CLI
+npx agentic-tools install --all --target agents --global
+
+# Link Claude Code and the Antigravity IDE to those canonical copies
+npx agentic-tools install --all --target claude --global --link
+npx agentic-tools install --all --target antigravity --global --link
+```
+
+`--link` requires the skill to exist in the canonical `agents` store for the
+same scope (`.agents/skills` in the project, `~/.agents/skills` with
+`--global`). It is refused for `agents`/`codex` itself and for any destination
+that resolves to that store, and for commands, which are rendered per CLI and
+copied. `--force` replaces an existing copy with a link. After updating the
+pack, refresh the canonical copies with
+`install --all --target agents --global --force`; every link points at them, so
+the other agents see the update immediately.
+
+Skills installed outside this pack (Claude Code plugins, other installers) are
+not listed by `install`. Keep them in the same canonical store: put them in
+`.agents/skills`, where Codex CLI, OpenCode, and Antigravity CLI read them, and
+link or copy them into `~/.claude/skills` and `~/.gemini/config/skills` if
+Claude Code or the Antigravity IDE should see them too.
 
 To copy by hand instead, OpenCode reads `.opencode/skills/`, and also auto-loads
 `.claude/skills/` and `.agents/skills/` in the project plus their
@@ -179,6 +215,9 @@ full list, the OpenChamber provenance, and the per-CLI mapping.
 # OpenCode project commands: <project>/.opencode/commands/<name>.md -> /catch-up
 npx agentic-tools install catch-up --commands
 
+# Claude Code user commands: ~/.claude/commands/<name>.md -> /catch-up
+npx agentic-tools install catch-up --commands --target claude --global
+
 # Pi user prompts: ~/.pi/agent/prompts/<name>.md -> /catch-up
 npx agentic-tools install catch-up --commands --target pi --global
 
@@ -191,6 +230,7 @@ Command targets (project / global):
 | Target | Project | Global | Written as |
 |--------|---------|--------|------------|
 | `opencode` (default) | `.opencode/commands` | `~/.config/opencode/commands` | `<name>.md` |
+| `claude` | `.claude/commands` | `~/.claude/commands` | `<name>.md` |
 | `pi` | `.pi/prompts` | `~/.pi/agent/prompts` | `<name>.md` |
 | `codex` | `.agents/skills` | `~/.agents/skills` | `<name>/SKILL.md` |
 
