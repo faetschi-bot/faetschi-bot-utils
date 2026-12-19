@@ -55,7 +55,7 @@ invokable slash command, adapt it into `commands/` and follow the
 ## Requirements
 
 - **Node 20+** — only to run the `agentic-tools` validator.
-- An agent that can load skills or commands (e.g. OpenCode, Pi, Codex CLI).
+- An agent that can load skills or commands (e.g. Claude Code, Codex CLI, OpenCode, Pi, Antigravity).
   See [Use a skill](#use-a-skill) and [Use a command](#use-a-command).
 
 ## Install
@@ -89,6 +89,7 @@ node tools/faetschi-bot-utils/agentic-tools/bin/agentic-tools.mjs doctor
 ```
 agentic-tools list [--commands] [options]        list the skills (or commands) in this package
 agentic-tools doctor [options]                   validate every SKILL.md and command, then exit
+agentic-tools install [options]                  interactive installer (terminal only, no names needed)
 agentic-tools install <name...> [options]        copy skills (or commands) into an agent directory
 agentic-tools install --all [options]            copy every skill (or command) in the pack
 ```
@@ -127,6 +128,40 @@ $ npx agentic-tools doctor --json
   ]
 }
 ```
+
+## Interactive installer
+
+Run `npx agentic-tools install` in a terminal with no names or flags to open a
+three-step picker. Everything starts selected, so pressing Enter three times
+installs every skill and command to every provider. The TUI uses only Node
+built-ins (raw-mode keypresses and ANSI output), so it adds no dependency and
+needs no build step.
+
+![Interactive installer, step 1: providers](./docs/tui-providers.png)
+
+1. **Providers.** Toggle Claude Code, Codex CLI, OpenCode, Pi, Antigravity, and
+   General (`.agents`). The hint on each row shows whether it takes skills,
+   commands, or both.
+2. **Skills & commands.** Toggle individual items, or a whole group: `s` toggles
+   all skills, `c` toggles all commands, `a` toggles everything.
+3. **Review.** `s` switches Project/Global scope, `m` switches skills between
+   Copy and Link (links point into the shared `.agents/skills` store and install
+   its canonical copy automatically), and `f` toggles overwriting existing
+   destinations. Enter installs.
+
+![Interactive installer, step 2: skills and commands](./docs/tui-items.png)
+
+If a command and a skill share a name and a provider would write both to the
+same directory (Codex and General `.agents` both write command skills to
+`.agents/skills`), the command is skipped and the review screen and install
+output say so. The other providers still receive it.
+
+![Interactive installer, step 3: review](./docs/tui-review.png)
+
+`npx agentic-tools install --global`, `--link`, and `--force` pre-seed the
+corresponding review options. Esc steps back, `q` or Ctrl+C cancels. Without a
+TTY (CI, pipes, `--json`) a bare `install` keeps the scripting error and the
+flag-based commands above stay unchanged.
 
 ## Use a skill
 

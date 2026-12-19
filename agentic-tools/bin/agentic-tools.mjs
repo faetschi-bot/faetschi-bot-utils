@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { dirname, join, resolve } from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import {
   INSTALL_TARGETS,
@@ -21,6 +22,7 @@ import {
   validateAllCommands,
   validateCommand,
 } from '../lib/commands.mjs';
+import { buildPlan, providerLabel, runInstallerTui } from '../lib/tui.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,6 +41,7 @@ function usage() {
 Usage:
   agentic-tools list [--commands] [options]        list the skills (or commands) in this package
   agentic-tools doctor [options]                   validate every SKILL.md and command, then exit
+  agentic-tools install [options]                  interactive installer (terminal only, no names needed)
   agentic-tools install <name...> [options]        copy skills (or commands) into an agent directory
   agentic-tools install --all [options]            copy every skill (or command) in the pack
 
@@ -73,7 +76,7 @@ Command targets (project / global):
 Skills live in <root>/skills/<name>/SKILL.md and are copied as whole directories
 (or linked with --link; junctions on Windows).
 Commands live in <root>/commands/<name>.md and are rendered per CLI: a single
-markdown file for OpenCode and Pi, a <name>/SKILL.md skill directory for Codex.
+markdown file for OpenCode, Claude Code, and Pi, a <name>/SKILL.md skill directory for Codex.
 doctor checks skills for valid frontmatter (name, description), working relative
 links, and in-page anchors, and commands for a description and a non-empty body;
 exit code is 0 when everything is valid, 1 otherwise.`);
@@ -114,17 +117,25 @@ function firstLine(text) {
   return line.length > 100 ? `${line.slice(0, 97)}...` : line;
 }
 
+function frontmatterDescription(file) {
+  try {
+    return parseFrontmatter(readFileSync(file, 'utf8')).data.description || '';
+  } catch {
+    return '';
+  }
+}
+
+function catalogItems(root) {
+  return {
+    skills: listSkillDirs(root).map((skill) => ({ name: skill.name, description: frontmatterDescription(skill.file) })),
+    commands: listCommands(root).map((command) => ({ name: command.name, description: frontmatterDescription(command.file) })),
+  };
+}
+
 function runList(opts, root) {
+  const catalog = catalogItems(root);
   if (opts.commands) {
-    const commands = listCommands(root).map((command) => {
-      let description = '';
-      try {
-        description = parseFrontmatter(readFileSync(command.file, 'utf8')).data.description || '';
-      } catch {
-        /* reported by doctor */
-      }
-      return { name: command.name, description };
-    });
+    const { commands } = catalog;
     if (opts.json) {
       console.log(JSON.stringify({ root, commands }, null, 2));
       return;
@@ -137,16 +148,7 @@ function runList(opts, root) {
     return;
   }
 
-  const skills = listSkillDirs(root).map((skill) => {
-    let description = '';
-    try {
-      description = parseFrontmatter(readFileSync(skill.file, 'utf8')).data.description || '';
-    } catch {
-      /* reported by doctor */
-    }
-    return { name: skill.name, description };
-  });
-
+  const { skills } = catalog;
   if (opts.json) {
     console.log(JSON.stringify({ root, skills }, null, 2));
     return;
@@ -330,16 +332,73 @@ function runInstallCommands(opts, root) {
   reportInstall(opts, root, 'commands', target, destBase, installed);
 }
 
-function runInstall(opts, root) {
+function shouldUseTui(opts) {
+  return opts.command === 'install'
+    && !opts.commands
+    && !opts.all
+    && opts.names.length === 0
+    && !opts.dir
+    && !opts.target
+    && !opts.json
+    && !opts.dryRun
+    && Boolean(process.stdin.isTTY && process.stdout.isTTY);
+}
+
+async function runInteractiveInstall(opts, root) {
+  const catalog = catalogItems(root);
+  if (catalog.skills.length === 0 && catalog.commands.length === 0) {
+    throw new Error(`no skills or commands found under ${root}`);
+  }
+  const cwd = process.cwd();
+  const home = homedir();
+  const state = await runInstallerTui({
+    catalog,
+    cwd,
+    home,
+    initial: {
+      scope: opts.global ? 'global' : 'project',
+      method: opts.link ? 'link' : 'copy',
+      overwrite: Boolean(opts.force),
+    },
+  });
+  if (!state) {
+    console.log('[agentic-tools] cancelled');
+    return;
+  }
+  const plan = buildPlan(state, { cwd, home });
+  for (const entry of plan.skillTargets) {
+    runInstallSkills({
+      names: entry.names,
+      target: entry.target,
+      global: plan.global,
+      link: entry.link,
+      force: plan.overwrite,
+    }, root);
+  }
+  for (const entry of plan.commandTargets) {
+    runInstallCommands({
+      names: entry.names,
+      target: entry.target,
+      global: plan.global,
+      force: plan.overwrite,
+    }, root);
+  }
+  for (const skip of plan.skipped) {
+    console.log(`[agentic-tools] skipped ${skip.name} command for ${skip.providers.map(providerLabel).join(', ')}: ${skip.reason}`);
+  }
+}
+
+async function runInstall(opts, root) {
   if (opts.commands) runInstallCommands(opts, root);
+  else if (shouldUseTui(opts)) await runInteractiveInstall(opts, root);
   else runInstallSkills(opts, root);
 }
 
-function main(opts) {
+async function main(opts) {
   const root = resolve(opts.root || packageRoot);
   if (opts.command === 'list') runList(opts, root);
   else if (opts.command === 'doctor') runDoctor(opts, root);
-  else if (opts.command === 'install') runInstall(opts, root);
+  else if (opts.command === 'install') await runInstall(opts, root);
   else usage();
 }
 
@@ -347,7 +406,7 @@ let opts;
 try {
   opts = parse(process.argv.slice(2));
   if (opts.help) usage();
-  else main(opts);
+  else await main(opts);
 } catch (e) {
   const code = e instanceof CliError ? e.code : 1;
   const json = opts?.json ?? process.argv.includes('--json');
