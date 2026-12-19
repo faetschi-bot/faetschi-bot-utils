@@ -1,13 +1,13 @@
 # agentic-tools
 
-Reusable prompts, skills, and slash commands (and, later, hooks) for AI coding
-agents. Prompt templates are standalone text for reuse or adaptation; each
-skill is a `SKILL.md` with YAML frontmatter and instructions an agent loads when
-a task matches; each command is a Markdown prompt installed as a slash command
-in OpenCode, Pi, or Codex CLI. Installer guides are separate upstream setup
-instructions, not installable agent skills. The pack is language-agnostic: its
-prompts, skills, and commands are text the agent reads, not programs that run
-in your project.
+Reusable prompts, skills, slash commands (and, later, hooks) for AI coding agents I use daily. 
+
+The pack is language-agnostic: its prompts, skills, and commands are text the agent reads, not programs that run in your project.
+
+- Prompt templates are standalone text for reuse or adaptation
+- Skill is a `SKILL.md` with YAML frontmatter and instructions an agent loads when a task matches
+- Command is a Markdown prompt installed as a slash command in OpenCode, Pi, or Codex CLI.
+- Installer guides are separate upstream setup instructions, not installable agent skills.
 
 ## Tools/Skills/Commands
 
