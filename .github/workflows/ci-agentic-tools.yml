@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: '20'
       - name: Syntax check
-        run: node --check bin/agentic-tools.mjs && node --check lib/skills.mjs && node --check lib/commands.mjs
+        run: node --check bin/agentic-tools.mjs && node --check lib/skills.mjs && node --check lib/commands.mjs && node --check lib/tui.mjs
       - name: Validate skills
         run: node bin/agentic-tools.mjs doctor
       - name: Tests

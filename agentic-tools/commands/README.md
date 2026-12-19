@@ -11,6 +11,8 @@ Source of truth: `packages/ui/src/lib/magicPrompts.ts` (the templates) and
 list). Every prompt part is copied verbatim; `clean-codebase-loop`,
 `prune-comments`, `finish`, `prune-instructions`, `correct`, and
 `reduce-entropy` are written for this pack.
+`product-audit` is an additional command adapted from
+[Brijr's product-audit gist](https://gist.github.com/brijr/6809932c3d9a703c55956f99fd6b307b).
 
 ## How the port maps onto each CLI
 
@@ -31,6 +33,12 @@ instructions, in that order. Nothing else about the text changes:
 | `/explore` | `explore.md` |
 | `/summary` | `summary.md` |
 | `/handoff-review` | `handoff-review.md` |
+
+Additional commands:
+
+| Command | Source |
+|---------|--------|
+| [`product-audit`](./product-audit.md) | [Brijr's product-audit gist](https://gist.github.com/brijr/6809932c3d9a703c55956f99fd6b307b) |
 
 OpenChamber fills template variables when the command runs (`/craft-goal
 <idea>` weaves the idea into the visible message; `/summary <topic>` focuses the
@@ -53,11 +61,13 @@ then start a reviewer with the handoff.
 | Target | Location | Shape |
 |--------|----------|-------|
 | OpenCode | `.opencode/commands/` or `~/.config/opencode/commands/` | `<name>.md` |
+| Claude Code | `.claude/commands/` or `~/.claude/commands/` | `<name>.md` |
 | Pi | `.pi/prompts/` or `~/.pi/agent/prompts/` | `<name>.md` with `argument-hint` and a `$@` trailer |
 | Codex CLI | `.agents/skills/` (project or `~`) | `<name>/SKILL.md` with `name` frontmatter |
 
-Invoke as `/catch-up` in OpenCode and Pi; in Codex CLI use `/skills` or type
-`$catch-up`.
+Invoke as `/catch-up` in OpenCode, Claude Code, and Pi; in Codex CLI use
+`/skills` or type `$catch-up`. Commands are rendered per CLI and copied;
+`--link` applies to skills only.
 
 ## Adding a command
 
