@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { PassThrough } from 'node:stream';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROVIDERS, buildPlan, createInitialState, handleKey, render, runInstallerTui } from '../lib/tui.mjs';
-import { targetDir } from '../lib/skills.mjs';
-import { commandTargetDir } from '../lib/commands.mjs';
+import { listSkillDirs, parseFrontmatter, targetDir } from '../lib/skills.mjs';
+import { commandTargetDir, listCommands } from '../lib/commands.mjs';
 
 const bin = fileURLToPath(new URL('../bin/agentic-tools.mjs', import.meta.url));
 const packageRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -96,6 +97,32 @@ test('items step toggles single items and whole groups, and requires a selection
   state = press(state, 'escape').state;
   assert.equal(state.step, 'items');
   assert.equal(press(state, 'escape').state.step, 'providers');
+});
+
+test('items step pages, jumps to ends, and clamps at the list bounds', () => {
+  const big = {
+    skills: Array.from({ length: 30 }, (_, index) => ({
+      name: `skill-${String(index).padStart(2, '0')}`,
+      description: 'Sample skill',
+    })),
+    commands: [],
+  };
+  let state = press(createInitialState(big), 'enter').state;
+  const page = (key, size = 10) => { state = handleKey(state, key, { pageSize: size }).state; };
+  page('pagedown');
+  assert.equal(state.itemCursor, 10);
+  page('pagedown');
+  assert.equal(state.itemCursor, 20);
+  page('pagedown');
+  assert.equal(state.itemCursor, 29);
+  page('pageup');
+  assert.equal(state.itemCursor, 19);
+  page('end');
+  assert.equal(state.itemCursor, 29);
+  page('home');
+  assert.equal(state.itemCursor, 0);
+  page('pageup');
+  assert.equal(state.itemCursor, 0);
 });
 
 test('review toggles options and refuses a selection with no applicable work', () => {
@@ -202,6 +229,7 @@ test('render draws all three screens and truncates to the terminal width', () =>
 
   const items = strip(render(press(initial, 'enter').state, { cols: 100, rows: 30, cwd, home }));
   assert.match(items, /Step 2 of 3/);
+  assert.match(items, /items 1-4 of 4/);
   assert.match(items, /Skills  2\/2/);
   assert.match(items, /Commands  2\/2/);
   assert.match(items, /alpha/);
@@ -217,6 +245,42 @@ test('render draws all three screens and truncates to the terminal width', () =>
 
   const narrow = render(reviewState, { cols: 44, rows: 12, cwd, home });
   for (const line of strip(narrow).split('\n')) assert.ok(line.length <= 44, `line too wide: ${line}`);
+});
+
+function packageCatalog() {
+  const describe = (file) => {
+    try {
+      return parseFrontmatter(readFileSync(file, 'utf8')).data.description || '';
+    } catch {
+      return '';
+    }
+  };
+  return {
+    skills: listSkillDirs(packageRoot).map((skill) => ({ name: skill.name, description: describe(skill.file) })),
+    commands: listCommands(packageRoot).map((command) => ({ name: command.name, description: describe(command.file) })),
+  };
+}
+
+test('render keeps every packaged skill and command name intact', () => {
+  const catalog = packageCatalog();
+  const total = catalog.skills.length + catalog.commands.length;
+  const state = handleKey(createInitialState(catalog), 'enter').state;
+  const text = strip(render(state, { cols: 120, rows: total + 20, cwd, home }));
+  for (const item of [...catalog.skills, ...catalog.commands]) {
+    assert.ok(new RegExp(`\\[x\\] ${item.name}(?=\\s)`).test(text), `name was truncated or missing: ${item.name}`);
+  }
+  assert.ok(text.includes(`Skills  ${catalog.skills.length}/${catalog.skills.length}`));
+  assert.ok(text.includes(`Commands  ${catalog.commands.length}/${catalog.commands.length}`));
+  assert.ok(text.includes(`items 1-${total} of ${total}`));
+});
+
+test('items view reports the visible range and scrolls to the cursor', () => {
+  const catalog = packageCatalog();
+  const state = handleKey(createInitialState(catalog), 'enter').state;
+  const first = strip(render(state, { cols: 100, rows: 30, cwd, home }));
+  assert.match(first, /items 1-\d+ of \d+/);
+  const last = strip(render({ ...state, itemCursor: state.items.length - 1 }, { cols: 100, rows: 30, cwd, home }));
+  assert.match(last, new RegExp(`items \\d+-${state.items.length} of ${state.items.length}`));
 });
 
 test('runInstallerTui drives a full keypress flow and restores the terminal', async () => {

@@ -67,9 +67,12 @@ In an interactive terminal a bare `npx agentic-tools install` opens the
 three-step TUI (providers, skills and commands, review; everything starts
 selected). It is for people at a keyboard: agents and scripts must pass names or
 `--all`, because without a TTY the bare command keeps exiting with the usage
-error. `--global`, `--link`, and `--force` pre-seed the review options. A
-command whose name collides with a selected skill in the same `.agents/skills`
-directory (Codex and General `.agents`) is skipped and reported.
+error. `--global`, `--link`, and `--force` pre-seed the review options. The
+skills/commands step scales to the full catalog: PageUp/PageDown, Home, and End
+navigate it, the step header shows the visible item range, and the name column
+widens for long names. A command whose name collides with a selected skill in
+the same `.agents/skills` directory (Codex and General `.agents`) is skipped and
+reported.
 
 The flag-based path is `install`. Name the skills you want, or pass `--all`; each
 selected directory (the `SKILL.md` plus any supporting files) is copied into the

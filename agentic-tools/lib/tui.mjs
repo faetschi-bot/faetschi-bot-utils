@@ -51,7 +51,7 @@ function hasInstallableWork(state) {
     || (hasCommand && providers.some((provider) => provider.commandTarget));
 }
 
-export function handleKey(state, key) {
+export function handleKey(state, key, { pageSize = 10 } = {}) {
   const next = {
     ...state,
     providers: { ...state.providers },
@@ -63,6 +63,8 @@ export function handleKey(state, key) {
   if (next.step === 'providers') {
     if (key === 'up' || key === 'k') next.providerCursor = wrap(next.providerCursor - 1, PROVIDERS.length);
     else if (key === 'down' || key === 'j') next.providerCursor = wrap(next.providerCursor + 1, PROVIDERS.length);
+    else if (key === 'home') next.providerCursor = 0;
+    else if (key === 'end') next.providerCursor = PROVIDERS.length - 1;
     else if (key === 'space') {
       const id = PROVIDERS[next.providerCursor].id;
       next.providers[id] = !next.providers[id];
@@ -78,8 +80,14 @@ export function handleKey(state, key) {
 
   if (next.step === 'items') {
     const count = next.items.length;
+    const page = Math.max(1, pageSize);
+    if (count === 0) return { state: next };
     if (key === 'up' || key === 'k') next.itemCursor = wrap(next.itemCursor - 1, count);
     else if (key === 'down' || key === 'j') next.itemCursor = wrap(next.itemCursor + 1, count);
+    else if (key === 'pageup') next.itemCursor = Math.max(0, next.itemCursor - page);
+    else if (key === 'pagedown') next.itemCursor = Math.min(count - 1, next.itemCursor + page);
+    else if (key === 'home') next.itemCursor = 0;
+    else if (key === 'end') next.itemCursor = count - 1;
     else if (key === 'space') {
       const item = next.items[next.itemCursor];
       item.selected = !item.selected;
@@ -266,12 +274,14 @@ function renderItems(state, cols, rows) {
   const totalSkills = state.items.filter((item) => item.type === 'skill').length;
   const selectedCommands = state.items.filter((item) => item.type === 'command' && item.selected).length;
   const totalCommands = state.items.filter((item) => item.type === 'command').length;
-  const header = [
-    ...headerLines(cols),
-    `  ${paint(STYLE.bold, 'Step 2 of 3')}  ${paint(STYLE.dim, 'Skills & commands')}`,
-    `  ${paint(STYLE.dim, 'All items start selected. Space toggles one, s/c toggles a group.')}`,
-    '',
-  ];
+  // Size the name column to the catalog so long vendored names stay readable;
+  // narrow terminals trade name width for description width.
+  const longestName = state.items.reduce((max, item) => Math.max(max, item.name.length), 0);
+  const nameWidth = Math.min(Math.max(24, longestName), Math.max(12, cols - 17));
+  const descriptionWidth = Math.max(8, cols - 8 - nameWidth - 1);
+  const headerHeight = 6;
+  const noticeLines = state.notice ? 2 : 0;
+
   const lines = [];
   let currentType = null;
   state.items.forEach((item, index) => {
@@ -286,26 +296,41 @@ function renderItems(state, cols, rows) {
     const cursor = index === state.itemCursor;
     const marker = cursor ? paint(`${STYLE.bold};${STYLE.cyan}`, '❯') : ' ';
     const box = item.selected ? paint(STYLE.green, '[x]') : paint(STYLE.gray, '[ ]');
-    const name = pad(item.name, 24);
-    const description = paint(STYLE.dim, truncate(item.description, Math.max(8, cols - 33)));
+    const name = pad(item.name, nameWidth);
+    const description = paint(STYLE.dim, truncate(item.description, descriptionWidth));
     lines.push({
       text: `  ${marker} ${box} ${cursor ? paint(STYLE.bold, name) : name} ${description}`,
       itemIndex: index,
     });
   });
 
-  const noticeLines = state.notice ? 2 : 0;
-  const available = Math.max(1, rows - 2 - header.length - noticeLines);
+  const available = Math.max(1, rows - 2 - headerHeight - noticeLines);
   let start = 0;
   if (lines.length > available) {
     const cursorLine = lines.findIndex((line) => line.itemIndex === state.itemCursor);
     start = Math.max(0, Math.min(lines.length - available, cursorLine - Math.floor(available / 2)));
   }
-  const body = [...header, ...lines.slice(start, start + available).map((line) => line.text)];
+  const visible = lines.slice(start, start + available);
+  const visibleItems = visible.map((line) => line.itemIndex).filter((index) => index !== undefined);
+  const range = visibleItems.length > 0
+    ? `items ${visibleItems[0] + 1}-${visibleItems[visibleItems.length - 1] + 1} of ${state.items.length}`
+    : '';
+  const stepPlain = '  Step 2 of 3  Skills & commands';
+  const gap = cols - stepPlain.length - range.length;
+  const stepLine = gap >= 2
+    ? `  ${paint(STYLE.bold, 'Step 2 of 3')}  ${paint(STYLE.dim, 'Skills & commands')}${' '.repeat(gap)}${paint(STYLE.dim, range)}`
+    : stepPlain;
+  const header = [
+    ...headerLines(cols),
+    stepLine,
+    `  ${paint(STYLE.dim, 'All items start selected. Space toggles one, s/c toggles a group.')}`,
+    '',
+  ];
+  const body = [...header, ...visible.map((line) => line.text)];
   if (state.notice) body.push('', `  ${paint(STYLE.yellow, state.notice)}`);
   return composeScreen(
     body,
-    '↑/↓ move · space toggle · s skills · c commands · a all/none · enter next · esc back · q quit',
+    '↑↓ PgUp/PgDn · space toggle · s skills · c commands · a all/none · enter next · esc back · q quit',
     cols,
     rows,
   );
@@ -356,7 +381,7 @@ export function render(state, { cols = 80, rows = 24, cwd = process.cwd(), home 
 
 function normalizeKey(str, key = {}) {
   if (key.ctrl && key.name === 'c') return 'ctrl+c';
-  if (key.name === 'up' || key.name === 'down') return key.name;
+  if (['up', 'down', 'pageup', 'pagedown', 'home', 'end'].includes(key.name)) return key.name;
   if (key.name === 'return' || key.name === 'enter') return 'enter';
   if (str === ' ' || key.name === 'space') return 'space';
   if (key.name === 'escape') return 'escape';
@@ -402,7 +427,8 @@ export function runInstallerTui({
     const onKey = (str, key) => {
       const name = normalizeKey(str, key);
       if (!name) return;
-      const handled = handleKey(state, name);
+      const { rows } = size();
+      const handled = handleKey(state, name, { pageSize: Math.max(1, rows - 10) });
       state = handled.state;
       if (handled.result?.type === 'cancel') finish(null);
       else if (handled.result?.type === 'install') finish(state);
