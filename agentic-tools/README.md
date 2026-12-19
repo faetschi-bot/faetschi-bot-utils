@@ -1,13 +1,13 @@
 # agentic-tools
 
-Reusable prompts, skills, and slash commands (and, later, hooks) for AI coding
-agents. Prompt templates are standalone text for reuse or adaptation; each
-skill is a `SKILL.md` with YAML frontmatter and instructions an agent loads when
-a task matches; each command is a Markdown prompt installed as a slash command
-in OpenCode, Pi, or Codex CLI. Installer guides are separate upstream setup
-instructions, not installable agent skills. The pack is language-agnostic: its
-prompts, skills, and commands are text the agent reads, not programs that run
-in your project.
+Reusable prompts, skills, slash commands (and, later, hooks) for AI coding agents I use daily. 
+
+The pack is language-agnostic: its prompts, skills, and commands are text the agent reads, not programs that run in your project.
+
+- Prompt templates are standalone text for reuse or adaptation
+- Skill is a `SKILL.md` with YAML frontmatter and instructions an agent loads when a task matches
+- Command is a Markdown prompt installed as a slash command in OpenCode, Claude Code, Pi, or Codex CLI.
+- Installer guides are separate upstream setup instructions, not installable agent skills.
 
 ## Tools/Skills/Commands
 
@@ -26,6 +26,8 @@ in your project.
 | Skill | [`deepen-simplify`](./skills/deepen-simplify/SKILL.md) | Deepening modules and simplifying interfaces in existing code. Behavior-preserving: ranked complexity audit, then one surgical change. |
 | Skill | [`prune-tests`](./skills/prune-tests/SKILL.md) | Pruning tests that guard no behavior. Vendored from `caldoai/skills`. |
 | Skill | [`prune-comments`](./skills/prune-comments/SKILL.md) | Deleting or sweeping comments, lowering a comment baseline, or continuing a comment ban. Sorts every comment into tautology, stale, excuse, or decision record. |
+| Skill | [`dataviz`](./skills/dataviz/SKILL.md) | Creating charts, plots, dashboards, or other data visualizations with accessible colors, marks, and interactions. Bundled with Claude Code. |
+| Skill collection | [Matt Pocock skills](./install/matt-pocock-skills.md) | The complete vendored engineering, productivity, in-progress, and miscellaneous collection from `mattpocock/skills`; all are included by `install --all`. |
 | Command | [`catch-up`](./commands/catch-up.md) | Returning to a project and needing the branch state, in-progress work, and next step. |
 | Command | [`clean-codebase-loop`](./commands/clean-codebase-loop.md) | Running an autonomous whole-codebase simplification loop that ends in a PR or set of PRs. |
 | Command | [`craft-goal`](./commands/craft-goal.md) | Turning an idea or task into a clear, verifiable Goal through a guided dialogue. |
@@ -34,6 +36,7 @@ in your project.
 | Command | [`finish`](./commands/finish.md) | Asking a separate agent to review completed work for remaining bugs and improvements. |
 | Command | [`handoff-review`](./commands/handoff-review.md) | Producing a review handoff for another agent to review the work. |
 | Command | [`plan-feature`](./commands/plan-feature.md) | Turning a feature idea into a concrete implementation plan through a guided dialogue. |
+| Command | [`product-audit`](./commands/product-audit.md) | Independently auditing a product and codebase, comparing it with a greenfield design, and producing a prioritized roadmap. |
 | Command | [`prune-instructions`](./commands/prune-instructions.md) | Auditing agent-facing docs and skills, replacing enforceable prose with code, lints, and tests, and proving by ablation which text still earns its context. |
 | Command | [`schedule-task`](./commands/schedule-task.md) | Defining a scheduled task (self-contained prompt, schedule, model) through a guided dialogue. |
 | Command | [`summary`](./commands/summary.md) | Summarizing the current session, optionally focused on a topic. |
@@ -42,6 +45,7 @@ in your project.
 | Command | [`workspace-review`](./commands/workspace-review.md) | Reviewing workspace changes for correctness, adequacy, and security. |
 | Command | [`prune-comments`](./commands/prune-comments.md) | Running one focused tranche of the comment sweep: deleting what the code shows, recording excuses as issues, keeping decision records. |
 | Install guide (not a skill) | [`Remotion`](./install/remotion.md) | Installing Remotion, its upstream agent skills, and proving a render on Claude Code, Codex, OpenCode, or Pi. |
+| Install guide (not a skill) | [Matt Pocock skills](./install/matt-pocock-skills.md) | Installing all bundled skills from a fresh checkout and updating the vendored upstream collection. |
 
 ## Prompt templates
 
@@ -54,7 +58,7 @@ invokable slash command, adapt it into `commands/` and follow the
 ## Requirements
 
 - **Node 20+** — only to run the `agentic-tools` validator.
-- An agent that can load skills or commands (e.g. OpenCode, Pi, Codex CLI).
+- An agent that can load skills or commands (e.g. Claude Code, Codex CLI, OpenCode, Pi, Antigravity).
   See [Use a skill](#use-a-skill) and [Use a command](#use-a-command).
 
 ## Install
@@ -88,6 +92,7 @@ node tools/faetschi-bot-utils/agentic-tools/bin/agentic-tools.mjs doctor
 ```
 agentic-tools list [--commands] [options]        list the skills (or commands) in this package
 agentic-tools doctor [options]                   validate every SKILL.md and command, then exit
+agentic-tools install [options]                  interactive installer (terminal only, no names needed)
 agentic-tools install <name...> [options]        copy skills (or commands) into an agent directory
 agentic-tools install --all [options]            copy every skill (or command) in the pack
 ```
@@ -96,10 +101,11 @@ agentic-tools install --all [options]            copy every skill (or command) i
 |------|---------|
 | `--root <path>` | package root to inspect (default: this package) |
 | `--commands` | work with the commands pack instead of the skills pack |
-| `--target <name>` | install preset: skills — `opencode` (default), `claude`, `agents`; commands — `opencode` (default), `pi`, `codex` |
+| `--target <name>` | install preset: skills — `opencode` (default), `claude`, `agents`, `codex`, `antigravity`; commands — `opencode` (default), `claude`, `pi`, `codex` |
 | `--global` | install to the user-global dir instead of the project |
 | `--dir <path>` | explicit destination dir (overrides `--target`/`--global`) |
 | `--all` | select every skill or command in the pack |
+| `--link` | skills only: symlink to the canonical `agents` store instead of copying (see [One shared copy across CLIs](#one-shared-copy-across-clis)) |
 | `--force` | overwrite existing skills or commands |
 | `--dry-run` | report what would be installed without writing anything |
 | `--json` | print a machine-readable result object |
@@ -126,160 +132,39 @@ $ npx agentic-tools doctor --json
 }
 ```
 
-### agent-friendly-code
+## Interactive installer
 
-Three modes, one cost model: the next reader is an agent, so reads truncate,
-attention degrades with context, and grep is the navigation API.
+Run `npx agentic-tools install` in a terminal with no names or flags to open a
+three-step picker. Everything starts selected, so pressing Enter three times
+installs every skill and command to every provider. The TUI uses only Node
+built-ins (raw-mode keypresses and ANSI output), so it adds no dependency and
+needs no build step.
 
-- **Authoring** applies the bar to the agent's own edits: small searchable
-  units, grep-unique names, provenance comments, explicit types, flat control
-  flow, contextual errors, headless tests, injectable dependencies.
-- **Audit** sweeps an existing codebase read-only, ranks findings by navigation
-  cost, records [candidate evidence](./skills/agent-friendly-code/SKILL.md#audit),
-  and lands one coherent behavior-preserving batch at a time.
-- **Conventions** encodes the project-specific choices in `AGENTS.md` (or the
-  equivalent) from a template, without duplicating the skill.
+![Interactive installer, step 1: providers](./docs/tui-providers.png)
 
-The skill is deliberately project-agnostic: the test command, formatter, and
-framework conventions come from the target project's `AGENTS.md` and CI config.
+1. **Providers.** Toggle Claude Code, Codex CLI, OpenCode, Pi, Antigravity, and
+   General (`.agents`). The hint on each row shows whether it takes skills,
+   commands, or both.
+2. **Skills & commands.** Toggle individual items, or a whole group: `s` toggles
+   all skills, `c` toggles all commands, `a` toggles everything.
+3. **Review.** `s` switches Project/Global scope, `m` switches skills between
+   Copy and Link (links point into the shared `.agents/skills` store and install
+   its canonical copy automatically), and `f` toggles overwriting existing
+   destinations. Enter installs.
 
-### test-audit
+![Interactive installer, step 2: skills and commands](./docs/tui-items.png)
 
-Two modes, one value bar:
+If a command and a skill share a name and a provider would write both to the
+same directory (Codex and General `.agents` both write command skills to
+`.agents/skills`), the command is skipped and the review screen and install
+output say so. The other providers still receive it.
 
-- **Authoring** gates every new or changed test at write time with four
-  questions: what contract it protects, what regression makes it fail, why
-  existing coverage misses that failure, and whether it needs a test-only
-  production seam.
-- **Audit** sweeps existing tests for assertion-free probes, self-comparisons,
-  copied fixtures, exact source greps, duplicated contracts, mocks that
-  implement the asserted behavior, and similar [junk
-  patterns](./skills/test-audit/SKILL.md#junk-patterns).
+![Interactive installer, step 3: review](./docs/tui-review.png)
 
-The skill is deliberately project-agnostic: it defines the value bar, while the
-concrete test command, formatter, and review gate come from the target project's
-`AGENTS.md` and CI config.
-
-### state-audit
-
-Find the states a feature moves through, then the bugs where it moves wrong.
-
-- **Find** status enums, flag combinations, pending requests, jobs, queues,
-  uploads, sync, auth, and records written to two places; map each machine's
-  states, events, guards, and owner.
-- **Prove** only the bugs a real user or service can trigger, with the sequence,
-  `file:line` evidence, and a `reproduced` / `traced in code` / `unproven` mark.
-- **Explain later** from the saved `.state-audit/<scope>.md` report, re-checking
-  the current branch before recommending a fix.
-
-Read-only by default: it reports the smallest fix but changes no code unless
-asked.
-
-### visual-recap
-
-Turns a change that already exists into a reviewable visual artifact — a
-self-contained HTML report (optionally a PNG) with a file map, annotated diffs,
-diagrams, schema/API summaries, and real before/after screenshots.
-
-- The skill is the **authoring** half: read the diff, decide what matters, and
-  write a strict, versioned `recap.json` (file map, `diff`, `data-model`,
-  `api-endpoint`, `callout`, `image-pair`, `mermaid`, `tabs`, and more).
-- Rendering is the **`visual-shot` CLI's** `recap` command, which validates every
-  block and bakes Mermaid SVG + syntax highlighting into an offline HTML file:
-
-  ```bash
-  npx visual-shot recap --from recap.json --out tmp/images/PRs/recap.html --png --json
-  ```
-
-- Pair it with real UI captures for the strongest review: `visual-shot --url …`
-  before and after, referenced from an `image-pair` block.
-
-The split is deliberate: the agent supplies judgment (what changed and why), and
-a deterministic renderer supplies the artifact, so a recap can be reproduced and
-diffed like any other file.
-
-### pr-artifacts
-
-Makes evidence the definition of done for every pull request, not only UI
-changes. The skill defines the contract, captures a real before -> after from
-the base commit, and maps each change type — backend, API, schema, perf, infra,
-refactor, docs — to a headline artifact rendered by `visual-shot` or plain
-Markdown.
-
-- The **contract**: a non-empty `## Artifact` section in every PR, showing the
-  delta, reproducible, with the baseline captured before the change.
-- **Enforcement ships with it**: a copy-paste `AGENTS.md` block, a PR template,
-  a CI workflow, and `scripts/check-pr-artifact.mjs` — a zero-dependency checker
-  that both CI and the agent run before review.
-- The artifact is **not always visual**: a failing->passing terminal capture, a
-  before/after payload, a schema diff, or a benchmark table satisfy it; a GIF is
-  only better when motion is the point.
-
-### simple-english
-
-Vendored verbatim from
-[0xpili/simplified-technical-english](https://github.com/0xpili/simplified-technical-english)
-(renamed to `simple-english` for a shorter install name; MIT, and the ASD-STE100
-word list stays ASD property — see the skill's `NOTICE.md`). It makes the agent
-write and rewrite technical documentation in ASD-STE100 Simplified Technical
-English: the verb, sentence, word, and safety rules, an 869-word approved list,
-substitutions, before/after examples, and an optional `scripts/ste_check.py`
-checker. Because the whole skill directory is copied, `install simple-english`
-brings its references, examples, and script along; it is text plus one optional
-Python 3 checker.
-
-### show-me
-
-Vendored verbatim from
-[humanlayer/skills](https://github.com/humanlayer/skills) (MIT, plugin `show-me`
-1.0.1 — see the skill's `NOTICE.md` and `LICENSE`). It turns an explanation into
-the smallest visual that makes the point: pseudocode for logic, a call tree for
-control flow, a component tree for UI, a shallow file tree for layout, Mermaid
-for interaction and data flow, a `diff` when only the delta matters, and one
-focused HTML diagram or slide deck when Mermaid is not enough.
-
-The skill is prose only — no references, scripts, or dependencies — and it tells
-the agent to put each visual next to the sentence it supports instead of
-replacing the answer with a wall of diagrams. Upstream sets
-`disable-model-invocation: true`, so on harnesses that honor it (Claude Code)
-the skill is invoked explicitly rather than auto-selected; other harnesses
-ignore the key and load it on the description like any other skill.
-
-### deepen-simplify
-
-Deepens modules and simplifies interfaces without changing behavior.
-
-- **Audit first**: find one rule implemented twice, wrappers that only forward,
-  and callers that must know internal state or call order; rank the top 3 by
-  complexity removed, tie-broken by smallest diff.
-- **Land only #1**: delete more than you add, add no dependencies, keep the
-  public API, and stop if the change spreads past ~5 files.
-- **Proof**: each candidate names the test that shows behavior is unchanged;
-  untested code gets a characterization test first or stays alone.
-
-### prune-tests
-
-Vendored verbatim from
-[caldoai/skills](https://github.com/caldoai/skills/tree/main/skills/prune-tests)
-(MIT; see the skill's `LICENSE`). It removes tests that do not guard intended
-behavior: tests of removed code, platform behavior, mocked units, type-system
-guarantees, and implementation details. It also directs the agent to remove
-production code that existed only for the deleted tests.
-
-### prune-comments
-
-Deletes comments the code already shows and keeps the ones it cannot. Every
-candidate is sorted into four categories — tautology (delete), stale (delete
-the dead clause), excuse (file an issue first, then delete), decision record
-(keep in place, or move cross-cutting ones to the project's decision-record
-home). The sweep is tranche-based, hunts with every line-comment prefix the
-project's languages use, never deletes on a grep match alone, and never
-touches pragmas, tool directives, license headers, or generated and vendored
-paths. It runs the project's comment baseline gate when one exists and never
-lets the baseline grow. Derived from the `delete-comment` sweep in the
-`faetschi/trust-boundary` repository, generalized so the tracker, the
-decision-record home, the languages, and the baseline gate all come from the
-target project instead of being hard-coded.
+`npx agentic-tools install --global`, `--link`, and `--force` pre-seed the
+corresponding review options. Esc steps back, `q` or Ctrl+C cancels. Without a
+TTY (CI, pipes, `--json`) a bare `install` keeps the scripting error and the
+flag-based commands above stay unchanged.
 
 ## Use a skill
 
@@ -299,6 +184,7 @@ npx agentic-tools install --all --global
 # Other presets, or an explicit destination directory
 npx agentic-tools install test-audit --target claude
 npx agentic-tools install test-audit --target agents --global
+npx agentic-tools install test-audit --target antigravity --global
 npx agentic-tools install --all --dir ./tools/skills
 ```
 
@@ -309,11 +195,45 @@ Targets (project / global):
 | `opencode` (default) | `.opencode/skills` | `~/.config/opencode/skills` |
 | `claude` | `.claude/skills` | `~/.claude/skills` |
 | `agents` | `.agents/skills` | `~/.agents/skills` |
+| `codex` | `.agents/skills` | `~/.agents/skills` |
+| `antigravity` | `.agents/skills` | `~/.gemini/config/skills` |
 
 It refuses to overwrite an existing skill directory unless you pass `--force`.
 Because the whole selection is checked before anything is copied, a single
 existing destination without `--force` refuses the entire batch. `install` also
 supports `--dry-run` to preview and `--json` for scripting.
+
+### One shared copy across CLIs
+
+Codex CLI, OpenCode, and Antigravity CLI read the shared `.agents/skills` store
+directly, so `agents` (and its alias `codex`) is the canonical target. Claude
+Code and the Antigravity IDE read their own directories; `--link` installs each
+skill there as a symlink to the canonical copy (a junction on Windows, so no
+admin rights are needed):
+
+```bash
+# Canonical copy for Codex CLI, OpenCode, and Antigravity CLI
+npx agentic-tools install --all --target agents --global
+
+# Link Claude Code and the Antigravity IDE to those canonical copies
+npx agentic-tools install --all --target claude --global --link
+npx agentic-tools install --all --target antigravity --global --link
+```
+
+`--link` requires the skill to exist in the canonical `agents` store for the
+same scope (`.agents/skills` in the project, `~/.agents/skills` with
+`--global`). It is refused for `agents`/`codex` itself and for any destination
+that resolves to that store, and for commands, which are rendered per CLI and
+copied. `--force` replaces an existing copy with a link. After updating the
+pack, refresh the canonical copies with
+`install --all --target agents --global --force`; every link points at them, so
+the other agents see the update immediately.
+
+Skills installed outside this pack (Claude Code plugins, other installers) are
+not listed by `install`. Keep them in the same canonical store: put them in
+`.agents/skills`, where Codex CLI, OpenCode, and Antigravity CLI read them, and
+link or copy them into `~/.claude/skills` and `~/.gemini/config/skills` if
+Claude Code or the Antigravity IDE should see them too.
 
 To copy by hand instead, OpenCode reads `.opencode/skills/`, and also auto-loads
 `.claude/skills/` and `.agents/skills/` in the project plus their
@@ -333,6 +253,9 @@ full list, the OpenChamber provenance, and the per-CLI mapping.
 # OpenCode project commands: <project>/.opencode/commands/<name>.md -> /catch-up
 npx agentic-tools install catch-up --commands
 
+# Claude Code user commands: ~/.claude/commands/<name>.md -> /catch-up
+npx agentic-tools install catch-up --commands --target claude --global
+
 # Pi user prompts: ~/.pi/agent/prompts/<name>.md -> /catch-up
 npx agentic-tools install catch-up --commands --target pi --global
 
@@ -345,6 +268,7 @@ Command targets (project / global):
 | Target | Project | Global | Written as |
 |--------|---------|--------|------------|
 | `opencode` (default) | `.opencode/commands` | `~/.config/opencode/commands` | `<name>.md` |
+| `claude` | `.claude/commands` | `~/.claude/commands` | `<name>.md` |
 | `pi` | `.pi/prompts` | `~/.pi/agent/prompts` | `<name>.md` |
 | `codex` | `.agents/skills` | `~/.agents/skills` | `<name>/SKILL.md` |
 

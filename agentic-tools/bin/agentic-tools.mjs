@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 import { dirname, join, resolve } from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import {
   INSTALL_TARGETS,
   copySkillDir,
+  entryExists,
+  linkSkillDir,
   listSkillDirs,
   parseFrontmatter,
   targetDir,
@@ -19,6 +22,7 @@ import {
   validateAllCommands,
   validateCommand,
 } from '../lib/commands.mjs';
+import { buildPlan, providerLabel, runInstallerTui } from '../lib/tui.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -37,35 +41,42 @@ function usage() {
 Usage:
   agentic-tools list [--commands] [options]        list the skills (or commands) in this package
   agentic-tools doctor [options]                   validate every SKILL.md and command, then exit
+  agentic-tools install [options]                  interactive installer (terminal only, no names needed)
   agentic-tools install <name...> [options]        copy skills (or commands) into an agent directory
   agentic-tools install --all [options]            copy every skill (or command) in the pack
 
 Options:
   --root <path>        package root to inspect (default: this package)
   --commands           work with the commands pack instead of the skills pack
-  --target <name>      install preset: skills: opencode (default), claude, agents;
-                       commands: opencode (default), pi, codex
+  --target <name>      install preset: skills: opencode (default), claude, agents, codex,
+                       antigravity; commands: opencode (default), claude, pi, codex
   --global             install to the user-global directory instead of the project
   --dir <path>         explicit destination directory (overrides --target/--global)
   --all                select every skill or command in the pack
+  --link               skills only: link to the canonical agents store instead of copying;
+                       install the skill there first (--target agents) for the same scope
   --force              overwrite existing skills or commands
   --dry-run            report what would be installed without writing anything
   --json               print a machine-readable result object
   --help               show this help
 
 Skill targets (project / global):
-  opencode   .opencode/skills        ~/.config/opencode/skills
-  claude     .claude/skills          ~/.claude/skills
-  agents     .agents/skills          ~/.agents/skills
+  opencode     .opencode/skills        ~/.config/opencode/skills
+  claude       .claude/skills          ~/.claude/skills
+  agents       .agents/skills          ~/.agents/skills   (shared by Codex, OpenCode, Antigravity CLI)
+  codex        .agents/skills          ~/.agents/skills   (alias for agents)
+  antigravity  .agents/skills          ~/.gemini/config/skills
 
 Command targets (project / global):
   opencode   .opencode/commands      ~/.config/opencode/commands
+  claude     .claude/commands        ~/.claude/commands
   pi         .pi/prompts             ~/.pi/agent/prompts
   codex      .agents/skills          ~/.agents/skills
 
-Skills live in <root>/skills/<name>/SKILL.md and are copied as whole directories.
+Skills live in <root>/skills/<name>/SKILL.md and are copied as whole directories
+(or linked with --link; junctions on Windows).
 Commands live in <root>/commands/<name>.md and are rendered per CLI: a single
-markdown file for OpenCode and Pi, a <name>/SKILL.md skill directory for Codex.
+markdown file for OpenCode, Claude Code, and Pi, a <name>/SKILL.md skill directory for Codex.
 doctor checks skills for valid frontmatter (name, description), working relative
 links, and in-page anchors, and commands for a description and a non-empty body;
 exit code is 0 when everything is valid, 1 otherwise.`);
@@ -91,6 +102,7 @@ function parse(argv) {
     else if (a === '--global') o.global = true;
     else if (a === '--all') o.all = true;
     else if (a === '--force') o.force = true;
+    else if (a === '--link') o.link = true;
     else if (a === '--dry-run') o.dryRun = true;
     else if (a === '--commands') o.commands = true;
     else if (a === '--help' || a === '-h') o.help = true;
@@ -105,17 +117,25 @@ function firstLine(text) {
   return line.length > 100 ? `${line.slice(0, 97)}...` : line;
 }
 
+function frontmatterDescription(file) {
+  try {
+    return parseFrontmatter(readFileSync(file, 'utf8')).data.description || '';
+  } catch {
+    return '';
+  }
+}
+
+function catalogItems(root) {
+  return {
+    skills: listSkillDirs(root).map((skill) => ({ name: skill.name, description: frontmatterDescription(skill.file) })),
+    commands: listCommands(root).map((command) => ({ name: command.name, description: frontmatterDescription(command.file) })),
+  };
+}
+
 function runList(opts, root) {
+  const catalog = catalogItems(root);
   if (opts.commands) {
-    const commands = listCommands(root).map((command) => {
-      let description = '';
-      try {
-        description = parseFrontmatter(readFileSync(command.file, 'utf8')).data.description || '';
-      } catch {
-        /* reported by doctor */
-      }
-      return { name: command.name, description };
-    });
+    const { commands } = catalog;
     if (opts.json) {
       console.log(JSON.stringify({ root, commands }, null, 2));
       return;
@@ -128,16 +148,7 @@ function runList(opts, root) {
     return;
   }
 
-  const skills = listSkillDirs(root).map((skill) => {
-    let description = '';
-    try {
-      description = parseFrontmatter(readFileSync(skill.file, 'utf8')).data.description || '';
-    } catch {
-      /* reported by doctor */
-    }
-    return { name: skill.name, description };
-  });
-
+  const { skills } = catalog;
   if (opts.json) {
     console.log(JSON.stringify({ root, skills }, null, 2));
     return;
@@ -195,7 +206,17 @@ function reportInstall(opts, root, kind, target, destBase, installed) {
   if (opts.json) {
     console.log(
       JSON.stringify(
-        { ok: true, root, kind, target, global: !!opts.global, dir: destBase, dryRun: !!opts.dryRun, installed },
+        {
+          ok: true,
+          root,
+          kind,
+          target,
+          global: !!opts.global,
+          dir: destBase,
+          link: Boolean(opts.link),
+          dryRun: !!opts.dryRun,
+          installed,
+        },
         null,
         2,
       ),
@@ -203,7 +224,10 @@ function reportInstall(opts, root, kind, target, destBase, installed) {
     return;
   }
   for (const item of installed) {
-    const verb = opts.dryRun ? 'would install' : item.action === 'overwrite' ? 'updated' : 'installed';
+    let verb;
+    if (opts.dryRun) verb = opts.link ? 'would link' : 'would install';
+    else if (item.action === 'overwrite') verb = 'updated';
+    else verb = opts.link ? 'linked' : 'installed';
     console.log(`[agentic-tools] ${verb} ${item.name} -> ${item.path}`);
   }
   if (opts.dryRun) console.log('[agentic-tools] dry run: nothing written');
@@ -231,30 +255,43 @@ function runInstallSkills(opts, root) {
   }
 
   const destBase = opts.dir ? resolve(opts.dir) : targetDir(target, { global: opts.global });
+  const canonicalBase = resolve(targetDir('agents', { global: !!opts.global }));
+  if (opts.link && resolve(destBase) === canonicalBase) {
+    throw new CliError(`--link: ${canonicalBase} is the canonical .agents/skills store; install without --link to populate it`);
+  }
 
   const problems = [];
   for (const skill of selected) {
     const validation = validateSkill(skill);
     if (!validation.ok) problems.push(`${skill.name}: ${validation.errors.join('; ')}`);
+    const source = join(canonicalBase, skill.name);
     const dest = join(destBase, skill.name);
-    if (existsSync(dest) && !opts.force) {
+    if (opts.link && !existsSync(join(source, 'SKILL.md'))) {
+      problems.push(
+        `${skill.name}: canonical skill missing at ${source}; install it first with --target agents${opts.global ? ' --global' : ''}`,
+      );
+    }
+    if (entryExists(dest) && !opts.force) {
       problems.push(`${skill.name}: destination already exists (${dest}); use --force to overwrite`);
     }
   }
   if (problems.length > 0) throw new Error(`cannot install:\n  ${problems.join('\n  ')}`);
 
   const installed = selected.map((skill) => {
+    const dest = join(destBase, skill.name);
     if (opts.dryRun) {
-      const dest = join(destBase, skill.name);
-      return { name: skill.name, path: dest, action: existsSync(dest) ? 'overwrite' : 'create' };
+      return { name: skill.name, path: dest, action: entryExists(dest) ? 'overwrite' : 'create' };
     }
-    return copySkillDir(skill, destBase, { force: !!opts.force });
+    return opts.link
+      ? linkSkillDir(skill, destBase, { force: !!opts.force, sourceDir: join(canonicalBase, skill.name) })
+      : copySkillDir(skill, destBase, { force: !!opts.force });
   });
 
   reportInstall(opts, root, 'skills', target, destBase, installed);
 }
 
 function runInstallCommands(opts, root) {
+  if (opts.link) throw new CliError('--link applies to skills only; commands are rendered per CLI and copied');
   const target = opts.target || 'opencode';
   if (!opts.dir && !COMMAND_TARGETS[target]) {
     throw new CliError(`Unknown target: ${target} (expected ${Object.keys(COMMAND_TARGETS).join(', ')})`);
@@ -282,7 +319,7 @@ function runInstallCommands(opts, root) {
     const validation = validateCommand(command);
     if (!validation.ok) problems.push(`${command.name}: ${validation.errors.join('; ')}`);
     const dest = commandDest(command, destBase, target);
-    if (existsSync(dest) && !opts.force) {
+    if (entryExists(dest) && !opts.force) {
       problems.push(`${command.name}: destination already exists (${dest}); use --force to overwrite`);
     }
   }
@@ -295,16 +332,73 @@ function runInstallCommands(opts, root) {
   reportInstall(opts, root, 'commands', target, destBase, installed);
 }
 
-function runInstall(opts, root) {
+function shouldUseTui(opts) {
+  return opts.command === 'install'
+    && !opts.commands
+    && !opts.all
+    && opts.names.length === 0
+    && !opts.dir
+    && !opts.target
+    && !opts.json
+    && !opts.dryRun
+    && Boolean(process.stdin.isTTY && process.stdout.isTTY);
+}
+
+async function runInteractiveInstall(opts, root) {
+  const catalog = catalogItems(root);
+  if (catalog.skills.length === 0 && catalog.commands.length === 0) {
+    throw new Error(`no skills or commands found under ${root}`);
+  }
+  const cwd = process.cwd();
+  const home = homedir();
+  const state = await runInstallerTui({
+    catalog,
+    cwd,
+    home,
+    initial: {
+      scope: opts.global ? 'global' : 'project',
+      method: opts.link ? 'link' : 'copy',
+      overwrite: Boolean(opts.force),
+    },
+  });
+  if (!state) {
+    console.log('[agentic-tools] cancelled');
+    return;
+  }
+  const plan = buildPlan(state, { cwd, home });
+  for (const entry of plan.skillTargets) {
+    runInstallSkills({
+      names: entry.names,
+      target: entry.target,
+      global: plan.global,
+      link: entry.link,
+      force: plan.overwrite,
+    }, root);
+  }
+  for (const entry of plan.commandTargets) {
+    runInstallCommands({
+      names: entry.names,
+      target: entry.target,
+      global: plan.global,
+      force: plan.overwrite,
+    }, root);
+  }
+  for (const skip of plan.skipped) {
+    console.log(`[agentic-tools] skipped ${skip.name} command for ${skip.providers.map(providerLabel).join(', ')}: ${skip.reason}`);
+  }
+}
+
+async function runInstall(opts, root) {
   if (opts.commands) runInstallCommands(opts, root);
+  else if (shouldUseTui(opts)) await runInteractiveInstall(opts, root);
   else runInstallSkills(opts, root);
 }
 
-function main(opts) {
+async function main(opts) {
   const root = resolve(opts.root || packageRoot);
   if (opts.command === 'list') runList(opts, root);
   else if (opts.command === 'doctor') runDoctor(opts, root);
-  else if (opts.command === 'install') runInstall(opts, root);
+  else if (opts.command === 'install') await runInstall(opts, root);
   else usage();
 }
 
@@ -312,7 +406,7 @@ let opts;
 try {
   opts = parse(process.argv.slice(2));
   if (opts.help) usage();
-  else main(opts);
+  else await main(opts);
 } catch (e) {
   const code = e instanceof CliError ? e.code : 1;
   const json = opts?.json ?? process.argv.includes('--json');

@@ -31,6 +31,22 @@ cp -r agentic-tools /path/to/project/tools/agentic-tools
 git submodule add https://github.com/faetschi-bot/faetschi-bot-utils tools/faetschi-bot-utils
 ```
 
+## Install every skill from a checkout
+
+When asked to install all skills from a fresh clone of this repository, run the
+bundled installer from the monorepo root. The pack includes the vendored
+Matt Pocock skills, so this installs them with the rest of the collection:
+
+```bash
+node agentic-tools/bin/agentic-tools.mjs install --all --root agentic-tools --target agents --global
+```
+
+This installs to `~/.agents/skills`, which Codex and other agents that support
+the Agent Skills directory convention can discover. For a project-local install
+or another agent target, use the `install` options below. See
+[`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) for the
+vendoring and upstream update details.
+
 ## Verify before reporting success
 
 Always run the machine-readable check and require `"ok": true`:
@@ -47,7 +63,15 @@ non-zero on any problem.
 
 ## Use a skill
 
-The fastest path is `install`. Name the skills you want, or pass `--all`; each
+In an interactive terminal a bare `npx agentic-tools install` opens the
+three-step TUI (providers, skills and commands, review; everything starts
+selected). It is for people at a keyboard: agents and scripts must pass names or
+`--all`, because without a TTY the bare command keeps exiting with the usage
+error. `--global`, `--link`, and `--force` pre-seed the review options. A
+command whose name collides with a selected skill in the same `.agents/skills`
+directory (Codex and General `.agents`) is skipped and reported.
+
+The flag-based path is `install`. Name the skills you want, or pass `--all`; each
 selected directory (the `SKILL.md` plus any supporting files) is copied into the
 agent's skills directory:
 
@@ -61,6 +85,7 @@ npx agentic-tools install --all --global
 # Other presets, or an explicit destination directory
 npx agentic-tools install test-audit --target claude
 npx agentic-tools install test-audit --target agents --global
+npx agentic-tools install test-audit --target antigravity --global
 npx agentic-tools install --all --dir ./tools/skills
 ```
 
@@ -71,12 +96,35 @@ Targets (project / global):
 | `opencode` (default) | `.opencode/skills` | `~/.config/opencode/skills` |
 | `claude` | `.claude/skills` | `~/.claude/skills` |
 | `agents` | `.agents/skills` | `~/.agents/skills` |
+| `codex` | `.agents/skills` | `~/.agents/skills` |
+| `antigravity` | `.agents/skills` | `~/.gemini/config/skills` |
 
 `install` validates the selection and checks every destination before copying
 anything, then copies each skill to `<dir>/<name>`. It refuses to overwrite an
 existing skill directory unless you pass `--force`; if any selected destination
 exists, the whole selection is refused and nothing is copied. It also supports
 `--dry-run` and `--json`.
+
+One shared copy across CLIs: Codex CLI, OpenCode, and Antigravity CLI read
+`.agents/skills` directly, so `agents` (or its alias `codex`) is the canonical
+store. Claude Code and the Antigravity IDE read their own directories. Add
+`--link` to install a skill there as a symlink (a junction on Windows) to the
+canonical copy instead of copying it:
+
+```bash
+npx agentic-tools install --all --target agents --global
+npx agentic-tools install --all --target claude --global --link
+npx agentic-tools install --all --target antigravity --global --link
+```
+
+`--link` requires the skill in the canonical `agents` store for the same scope,
+is refused for `agents`/`codex` or any destination resolving to that store, and
+applies to skills only; commands are rendered per CLI and copied. `--force`
+replaces an existing copy with a link. Refresh canonical copies with
+`install --all --target agents --global --force` after updating the pack; the
+links follow them. Skills installed outside this pack are not listed by
+`install`; keep them in `.agents/skills` as well and link or copy them into the
+Claude and Antigravity dirs if those agents need them.
 
 Alternatives when you do not want to install:
 
@@ -112,6 +160,9 @@ format:
 # OpenCode project commands: <project>/.opencode/commands/<name>.md -> /catch-up
 npx agentic-tools install catch-up --commands
 
+# Claude Code user commands: ~/.claude/commands/<name>.md -> /catch-up
+npx agentic-tools install catch-up --commands --target claude --global
+
 # Pi user prompts: ~/.pi/agent/prompts/<name>.md -> /catch-up
 npx agentic-tools install catch-up --commands --target pi --global
 
@@ -124,6 +175,7 @@ Command targets (project / global):
 | Target | Project | Global | Written as |
 |--------|---------|--------|------------|
 | `opencode` (default) | `.opencode/commands` | `~/.config/opencode/commands` | `<name>.md` |
+| `claude` | `.claude/commands` | `~/.claude/commands` | `<name>.md` |
 | `pi` | `.pi/prompts` | `~/.pi/agent/prompts` | `<name>.md` |
 | `codex` | `.agents/skills` | `~/.agents/skills` | `<name>/SKILL.md` |
 
@@ -148,6 +200,8 @@ the OpenChamber port maps onto each CLI.
 | [`deepen-simplify`](./skills/deepen-simplify/SKILL.md) | Deepening modules and simplifying interfaces in existing code. Behavior-preserving: ranked complexity audit, then one surgical change. |
 | [`prune-tests`](./skills/prune-tests/SKILL.md) | Pruning tests that guard no behavior. Vendored from `caldoai/skills`. |
 | [`prune-comments`](./skills/prune-comments/SKILL.md) | Deleting or sweeping comments, lowering a comment baseline, or continuing a comment ban. Sorts every comment into tautology, stale, excuse, or decision record; tranche-based, never grep-only. |
+| [`dataviz`](./skills/dataviz/SKILL.md) | Creating charts, plots, dashboards, or other data visualizations with accessible colors, marks, and interactions. Bundled with Claude Code. |
+| Matt Pocock skills | Engineering, productivity, in-progress, and miscellaneous skills vendored from [`mattpocock/skills`](https://github.com/mattpocock/skills); see [`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) for the complete list and update instructions. |
 
 ## Commands
 
@@ -167,24 +221,32 @@ the OpenChamber port maps onto each CLI.
 | [`weigh`](./commands/weigh.md) | Comparing distinct approaches with trade-offs and a recommendation. |
 | [`workspace-review`](./commands/workspace-review.md) | Reviewing workspace changes for correctness, adequacy, and security. |
 | [`prune-comments`](./commands/prune-comments.md) | Running one focused tranche of the comment sweep: deleting what the code shows, recording excuses as issues, keeping decision records. |
+| [`product-audit`](./commands/product-audit.md) | Independently auditing a product and codebase, comparing it with a greenfield design, and producing a prioritized roadmap. |
 
 ## Installer guides
 
 | Guide | Use it when |
 |-------|-------------|
 | [`install/remotion.md`](./install/remotion.md) | The user wants to install Remotion, install its upstream agent skills, or prove a render. This is a setup guide, not an agent skill; the `remotion` skill wraps it. |
+| [`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) | Installing all bundled skills from a fresh checkout, including the vendored Matt Pocock collection, or updating that vendored collection. |
 
 ## Vendored skills
 
 A skill can be copied from upstream instead of written here. Keep the source
 files verbatim, ship its `LICENSE`/`NOTICE.md` inside the skill directory so the
 attribution travels with `install`, and point at the upstream repo in the
-provenance note here. Two skills are vendored this way: `simple-english` from
+provenance note here. `simple-english` is vendored from
 [0xpili/simplified-technical-english](https://github.com/0xpili/simplified-technical-english),
-and `show-me` from
-[humanlayer/skills](https://github.com/humanlayer/skills).
-`prune-tests` is vendored verbatim from
+`show-me` from [humanlayer/skills](https://github.com/humanlayer/skills), and
+`prune-tests` verbatim from
 [caldoai/skills](https://github.com/caldoai/skills/tree/main/skills/prune-tests).
+`dataviz` is copied verbatim from the Claude Code bundled skill archive supplied
+by the maintainer; the archive did not include a license or notice. Its
+`NOTICE.md` records that provenance.
+The 39 skills from `mattpocock/skills` are vendored at the commit recorded in
+each skill's `NOTICE.md`; the upstream MIT license is included with every skill.
+See [`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) for the
+included skill groups and update process.
 
 ## Adding a skill (maintainers)
 
