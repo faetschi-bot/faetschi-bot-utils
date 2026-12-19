@@ -28,14 +28,20 @@ needs no build step.
 1. **Providers.** Toggle Claude Code, Codex CLI, OpenCode, Pi, Antigravity, and
    General (`.agents`). The hint on each row shows whether it takes skills,
    commands, or both.
-2. **Skills & commands.** Toggle individual items, or a whole group: `s` toggles
-   all skills, `c` toggles all commands, `a` toggles everything.
+2. **Skills & commands.** The list scrolls through the full catalog: `↑`/`↓`
+   move one row, PageUp/PageDown move a page, Home/End jump to the ends, and
+   the step header shows the visible range (for example `items 8-29 of 70`).
+   The name column widens to fit the longest skill or command name. Toggle
+   individual items with space, or a whole group: `s` toggles all skills, `c`
+   toggles all commands, `a` toggles everything.
 3. **Review.** `s` switches Project/Global scope, `m` switches skills between
    Copy and Link (links point into the shared `.agents/skills` store and install
    its canonical copy automatically), and `f` toggles overwriting existing
    destinations. Enter installs.
 
-![Interactive installer, step 2: skills and commands](./docs/tui-items.png)
+![Interactive installer, step 2: skills](./docs/tui-items.png)
+
+![Interactive installer, step 2: commands](./docs/tui-commands.png)
 
 If a command and a skill share a name and a provider would write both to the
 same directory (Codex and General `.agents` both write command skills to
