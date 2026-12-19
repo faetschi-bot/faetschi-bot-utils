@@ -1,6 +1,6 @@
 # agentic-tools
 
-Reusable prompts, skills, slash commands (and, later, hooks) for AI coding agents I use daily. 
+Reusable prompts, skills, slash commands (and, later, hooks) for AI coding agents I use daily.
 
 The pack is language-agnostic: its prompts, skills, and commands are text the agent reads, not programs that run in your project.
 
@@ -71,6 +71,7 @@ flag-based commands above stay unchanged.
 | Skill collection | [Matt Pocock skills](./install/matt-pocock-skills.md) | The complete vendored engineering, productivity, in-progress, and miscellaneous collection from `mattpocock/skills`; all are included by `install --all`. |
 | Command | [`catch-up`](./commands/catch-up.md) | Returning to a project and needing the branch state, in-progress work, and next step. |
 | Command | [`clean-codebase-loop`](./commands/clean-codebase-loop.md) | Running an autonomous whole-codebase simplification loop that ends in a PR or set of PRs. |
+| Command | [`correct`](./commands/correct.md) | Turning repeated repo mistakes into architecture, types, lints, tests, and formal models, each proven against a real past bug. |
 | Command | [`craft-goal`](./commands/craft-goal.md) | Turning an idea or task into a clear, verifiable Goal through a guided dialogue. |
 | Command | [`debug`](./commands/debug.md) | Investigating an issue to root cause before any fix is proposed. |
 | Command | [`explore`](./commands/explore.md) | Getting a high-level orientation tour of an unfamiliar codebase. |
@@ -79,6 +80,7 @@ flag-based commands above stay unchanged.
 | Command | [`plan-feature`](./commands/plan-feature.md) | Turning a feature idea into a concrete implementation plan through a guided dialogue. |
 | Command | [`product-audit`](./commands/product-audit.md) | Independently auditing a product and codebase, comparing it with a greenfield design, and producing a prioritized roadmap. |
 | Command | [`prune-instructions`](./commands/prune-instructions.md) | Auditing agent-facing docs and skills, replacing enforceable prose with code, lints, and tests, and proving by ablation which text still earns its context. |
+| Command | [`reduce-entropy`](./commands/reduce-entropy.md) | Running an incremental architecture-governance loop that removes duplication and coupling, enforces constraints in CI, and delivers reviewable branches. |
 | Command | [`schedule-task`](./commands/schedule-task.md) | Defining a scheduled task (self-contained prompt, schedule, model) through a guided dialogue. |
 | Command | [`summary`](./commands/summary.md) | Summarizing the current session, optionally focused on a topic. |
 | Command | [`weigh`](./commands/weigh.md) | Comparing distinct approaches with trade-offs and a recommendation. |
