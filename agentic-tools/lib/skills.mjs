@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 
@@ -15,6 +15,8 @@ export const INSTALL_TARGETS = {
   opencode: { project: ['.opencode', 'skills'], global: ['.config', 'opencode', 'skills'] },
   claude: { project: ['.claude', 'skills'], global: ['.claude', 'skills'] },
   agents: { project: ['.agents', 'skills'], global: ['.agents', 'skills'] },
+  codex: { project: ['.agents', 'skills'], global: ['.agents', 'skills'] },
+  antigravity: { project: ['.agents', 'skills'], global: ['.gemini', 'config', 'skills'] },
 };
 
 export function targetDir(target, { global = false, cwd = process.cwd(), home = homedir() } = {}) {
@@ -23,16 +25,45 @@ export function targetDir(target, { global = false, cwd = process.cwd(), home = 
   return join(global ? home : cwd, ...(global ? spec.global : spec.project));
 }
 
+// lstat-based so a dangling symlink still counts as an existing destination.
+export function entryExists(path) {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function copySkillDir(skill, destBase, { force = false } = {}) {
   const base = resolve(destBase);
   const dest = join(base, skill.name);
-  const existed = existsSync(dest);
+  const existed = entryExists(dest);
   if (existed && !force) {
     throw new Error(`destination already exists: ${dest} (use --force to overwrite)`);
   }
   if (existed) rmSync(dest, { recursive: true, force: true });
   mkdirSync(base, { recursive: true });
   cpSync(skill.dir, dest, { recursive: true });
+  return { name: skill.name, path: dest, action: existed ? 'overwrite' : 'create' };
+}
+
+// Links one skill directory to a canonical installed copy instead of copying
+// it. Junctions on Windows need no elevation; POSIX gets a normal dir symlink.
+export function linkSkillDir(skill, destBase, { force = false, sourceDir } = {}) {
+  const base = resolve(destBase);
+  const dest = join(base, skill.name);
+  const target = resolve(sourceDir ?? skill.dir);
+  if (!existsSync(join(target, 'SKILL.md'))) {
+    throw new Error(`link source is missing SKILL.md: ${target}`);
+  }
+  const existed = entryExists(dest);
+  if (existed && !force) {
+    throw new Error(`destination already exists: ${dest} (use --force to overwrite)`);
+  }
+  if (existed) rmSync(dest, { recursive: true, force: true });
+  mkdirSync(base, { recursive: true });
+  symlinkSync(target, dest, process.platform === 'win32' ? 'junction' : 'dir');
   return { name: skill.name, path: dest, action: existed ? 'overwrite' : 'create' };
 }
 

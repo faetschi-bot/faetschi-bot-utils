@@ -61,6 +61,7 @@ npx agentic-tools install --all --global
 # Other presets, or an explicit destination directory
 npx agentic-tools install test-audit --target claude
 npx agentic-tools install test-audit --target agents --global
+npx agentic-tools install test-audit --target antigravity --global
 npx agentic-tools install --all --dir ./tools/skills
 ```
 
@@ -71,12 +72,35 @@ Targets (project / global):
 | `opencode` (default) | `.opencode/skills` | `~/.config/opencode/skills` |
 | `claude` | `.claude/skills` | `~/.claude/skills` |
 | `agents` | `.agents/skills` | `~/.agents/skills` |
+| `codex` | `.agents/skills` | `~/.agents/skills` |
+| `antigravity` | `.agents/skills` | `~/.gemini/config/skills` |
 
 `install` validates the selection and checks every destination before copying
 anything, then copies each skill to `<dir>/<name>`. It refuses to overwrite an
 existing skill directory unless you pass `--force`; if any selected destination
 exists, the whole selection is refused and nothing is copied. It also supports
 `--dry-run` and `--json`.
+
+One shared copy across CLIs: Codex CLI, OpenCode, and Antigravity CLI read
+`.agents/skills` directly, so `agents` (or its alias `codex`) is the canonical
+store. Claude Code and the Antigravity IDE read their own directories. Add
+`--link` to install a skill there as a symlink (a junction on Windows) to the
+canonical copy instead of copying it:
+
+```bash
+npx agentic-tools install --all --target agents --global
+npx agentic-tools install --all --target claude --global --link
+npx agentic-tools install --all --target antigravity --global --link
+```
+
+`--link` requires the skill in the canonical `agents` store for the same scope,
+is refused for `agents`/`codex` or any destination resolving to that store, and
+applies to skills only; commands are rendered per CLI and copied. `--force`
+replaces an existing copy with a link. Refresh canonical copies with
+`install --all --target agents --global --force` after updating the pack; the
+links follow them. Skills installed outside this pack are not listed by
+`install`; keep them in `.agents/skills` as well and link or copy them into the
+Claude and Antigravity dirs if those agents need them.
 
 Alternatives when you do not want to install:
 
@@ -112,6 +136,9 @@ format:
 # OpenCode project commands: <project>/.opencode/commands/<name>.md -> /catch-up
 npx agentic-tools install catch-up --commands
 
+# Claude Code user commands: ~/.claude/commands/<name>.md -> /catch-up
+npx agentic-tools install catch-up --commands --target claude --global
+
 # Pi user prompts: ~/.pi/agent/prompts/<name>.md -> /catch-up
 npx agentic-tools install catch-up --commands --target pi --global
 
@@ -124,6 +151,7 @@ Command targets (project / global):
 | Target | Project | Global | Written as |
 |--------|---------|--------|------------|
 | `opencode` (default) | `.opencode/commands` | `~/.config/opencode/commands` | `<name>.md` |
+| `claude` | `.claude/commands` | `~/.claude/commands` | `<name>.md` |
 | `pi` | `.pi/prompts` | `~/.pi/agent/prompts` | `<name>.md` |
 | `codex` | `.agents/skills` | `~/.agents/skills` | `<name>/SKILL.md` |
 

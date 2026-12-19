@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { MAX_DESCRIPTION, parseFrontmatter } from './skills.mjs';
+import { MAX_DESCRIPTION, entryExists, parseFrontmatter } from './skills.mjs';
 
 export const COMMANDS_DIR = 'commands';
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -11,6 +11,7 @@ const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 //   'skill' installs <dir>/<name>/SKILL.md  (Codex skills)
 export const COMMAND_TARGETS = {
   opencode: { project: ['.opencode', 'commands'], global: ['.config', 'opencode', 'commands'], shape: 'file' },
+  claude: { project: ['.claude', 'commands'], global: ['.claude', 'commands'], shape: 'file' },
   pi: { project: ['.pi', 'prompts'], global: ['.pi', 'agent', 'prompts'], shape: 'file' },
   codex: { project: ['.agents', 'skills'], global: ['.agents', 'skills'], shape: 'skill' },
 };
@@ -99,7 +100,7 @@ export function validateAllCommands(root) {
 
 export function installCommand(command, destBase, target, { force = false, dryRun = false } = {}) {
   const dest = commandDest(command, destBase, target);
-  const existed = existsSync(dest);
+  const existed = entryExists(dest);
   if (existed && !force) {
     throw new Error(`destination already exists: ${dest} (use --force to overwrite)`);
   }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +15,11 @@ function run(args, options = {}) {
 
 function tempDir() {
   return mkdtempSync(join(tmpdir(), 'agentic-tools-test-'));
+}
+
+// os.homedir() reads HOME on POSIX and USERPROFILE on Windows.
+function globalEnv(home) {
+  return { ...process.env, HOME: home, USERPROFILE: home };
 }
 
 function tempRoot(skillBody) {
@@ -203,13 +208,118 @@ test('install defaults to the project opencode skills dir', () => {
 test('install --global writes to the home config for the target', () => {
   const home = tempDir();
   try {
-    const r = run(['install', 'test-audit', '--target', 'opencode', '--global'], {
-      env: { ...process.env, HOME: home },
-    });
+    const r = run(['install', 'test-audit', '--target', 'opencode', '--global'], { env: globalEnv(home) });
     assert.equal(r.status, 0);
     assert.ok(existsSync(join(home, '.config', 'opencode', 'skills', 'test-audit', 'SKILL.md')));
   } finally {
     rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('install --target codex writes to the shared agents store', () => {
+  const cwd = tempDir();
+  try {
+    const r = run(['install', 'test-audit', '--target', 'codex'], { cwd });
+    assert.equal(r.status, 0);
+    assert.ok(existsSync(join(cwd, '.agents', 'skills', 'test-audit', 'SKILL.md')));
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('install --target antigravity writes to the Antigravity skills dir', () => {
+  const cwd = tempDir();
+  const home = tempDir();
+  try {
+    assert.equal(run(['install', 'test-audit', '--target', 'antigravity'], { cwd }).status, 0);
+    assert.ok(existsSync(join(cwd, '.agents', 'skills', 'test-audit', 'SKILL.md')));
+    const global = run(['install', 'test-audit', '--target', 'antigravity', '--global'], { env: globalEnv(home) });
+    assert.equal(global.status, 0);
+    assert.ok(existsSync(join(home, '.gemini', 'config', 'skills', 'test-audit', 'SKILL.md')));
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('install --link links to the canonical agents store', () => {
+  const home = tempDir();
+  try {
+    const env = globalEnv(home);
+    assert.equal(run(['install', 'test-audit', '--target', 'agents', '--global'], { env }).status, 0);
+    const r = run(['install', 'test-audit', '--target', 'claude', '--global', '--link', '--json'], { env });
+    assert.equal(r.status, 0);
+    const parsed = JSON.parse(r.stdout);
+    assert.equal(parsed.link, true);
+    const link = join(home, '.claude', 'skills', 'test-audit');
+    assert.ok(lstatSync(link).isSymbolicLink());
+    assert.equal(
+      readFileSync(join(link, 'SKILL.md'), 'utf8'),
+      readFileSync(join(packageRoot, 'skills', 'test-audit', 'SKILL.md'), 'utf8'),
+    );
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('install --link requires the skill in the canonical agents store', () => {
+  const home = tempDir();
+  try {
+    const r = run(['install', 'test-audit', '--target', 'claude', '--global', '--link'], { env: globalEnv(home) });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /canonical skill missing/);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('install --link rejects the canonical store itself as the target', () => {
+  const r = run(['install', 'test-audit', '--target', 'agents', '--link']);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /canonical \.agents\/skills store/);
+});
+
+test('install --link --force replaces a copied skill with a link', () => {
+  const home = tempDir();
+  try {
+    const env = globalEnv(home);
+    assert.equal(run(['install', 'test-audit', '--target', 'agents', '--global'], { env }).status, 0);
+    assert.equal(run(['install', 'test-audit', '--target', 'claude', '--global'], { env }).status, 0);
+    const dest = join(home, '.claude', 'skills', 'test-audit');
+    assert.ok(!lstatSync(dest).isSymbolicLink());
+    const r = run(['install', 'test-audit', '--target', 'claude', '--global', '--link', '--force', '--json'], { env });
+    assert.equal(r.status, 0);
+    assert.equal(JSON.parse(r.stdout).installed[0].action, 'overwrite');
+    assert.ok(lstatSync(dest).isSymbolicLink());
+    assert.ok(existsSync(join(home, '.agents', 'skills', 'test-audit', 'SKILL.md')));
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('install --link --dry-run writes nothing', () => {
+  const home = tempDir();
+  try {
+    const env = globalEnv(home);
+    assert.equal(run(['install', 'test-audit', '--target', 'agents', '--global'], { env }).status, 0);
+    const r = run(['install', 'test-audit', '--target', 'claude', '--global', '--link', '--dry-run', '--json'], { env });
+    assert.equal(r.status, 0);
+    const parsed = JSON.parse(r.stdout);
+    assert.equal(parsed.dryRun, true);
+    assert.ok(!existsSync(join(home, '.claude', 'skills', 'test-audit')));
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('install --link is rejected for commands', () => {
+  const dest = tempDir();
+  try {
+    const r = run(['install', 'catch-up', '--commands', '--dir', dest, '--link']);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /--link applies to skills only/);
+  } finally {
+    rmSync(dest, { recursive: true, force: true });
   }
 });
 
@@ -271,6 +381,25 @@ test('install --commands writes an OpenCode command file', () => {
     assert.ok(!text.includes('$@'));
   } finally {
     rmSync(dest, { recursive: true, force: true });
+  }
+});
+
+test('install --commands --target claude writes a Claude Code command file', () => {
+  const home = tempDir();
+  try {
+    const r = run(['install', 'catch-up', '--commands', '--target', 'claude', '--global', '--json'], { env: globalEnv(home) });
+    assert.equal(r.status, 0);
+    const parsed = JSON.parse(r.stdout);
+    assert.equal(parsed.kind, 'commands');
+    assert.equal(parsed.installed[0].name, 'catch-up');
+    const file = join(home, '.claude', 'commands', 'catch-up.md');
+    assert.ok(existsSync(file));
+    const text = readFileSync(file, 'utf8');
+    assert.match(text, /^---\ndescription: "/);
+    assert.match(text, /Catch me up on where this project is right now\./);
+    assert.ok(!text.includes('$@'));
+  } finally {
+    rmSync(home, { recursive: true, force: true });
   }
 });
 
@@ -350,7 +479,7 @@ test('install --commands rejects --all combined with command names', () => {
 });
 
 test('install rejects an unknown target for commands', () => {
-  const r = run(['install', 'catch-up', '--commands', '--target', 'claude']);
+  const r = run(['install', 'catch-up', '--commands', '--target', 'bogus']);
   assert.equal(r.status, 2);
   assert.match(r.stderr, /Unknown target/);
 });
