@@ -11,6 +11,8 @@ Source of truth: `packages/ui/src/lib/magicPrompts.ts` (the templates) and
 list). Every prompt part is copied verbatim; `clean-codebase-loop`,
 `prune-comments`, `finish`, `prune-instructions`, `correct`, and
 `reduce-entropy` are written for this pack.
+`ui-smells` adapts the taxonomy from
+[birep's LLM UI Smells](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb).
 `product-audit` is an additional command adapted from
 [Brijr's product-audit gist](https://gist.github.com/brijr/6809932c3d9a703c55956f99fd6b307b).
 
