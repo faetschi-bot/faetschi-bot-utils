@@ -1,6 +1,6 @@
 ---
 name: karpathy-guidelines
-description: Guidelines for writing, reviewing, and refactoring code with simplicity, small changes, explicit assumptions, and verifiable goals.
+description: "Use when writing, reviewing, or refactoring code, for simplicity: small changes, explicit assumptions, verifiable goals."
 ---
 
 # Karpathy Guidelines

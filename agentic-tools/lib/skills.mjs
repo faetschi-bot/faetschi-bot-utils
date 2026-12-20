@@ -10,6 +10,9 @@ export const MAX_DESCRIPTION = 1024;
 export const WARN_DESCRIPTION = 400;
 export const WARN_SKILL_LINES = 250;
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+// Model-invoked skills are selected by their description, so it must lead with
+// when to use them, not what they contain.
+const TRIGGER_RE = /^(use (this skill )?(when|whenever|before)|invoke when|trigger (this )?if)\b/i;
 
 export const INSTALL_TARGETS = {
   opencode: { project: ['.opencode', 'skills'], global: ['.config', 'opencode', 'skills'] },
@@ -92,13 +95,19 @@ export function parseFrontmatter(text) {
     errors.push('unterminated frontmatter (no closing ---)');
     return { data, body: '', errors };
   }
-  for (const raw of text.slice(3, end).split('\n')) {
-    const line = raw.trim();
-    if (!line || line.startsWith('#')) continue;
-    const match = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+  const lines = text.slice(3, end).split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const match = lines[i].trim().match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
     if (!match) continue;
     let value = match[2].trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    // Folded (`>`) and literal (`|`) blocks continue on indented lines.
+    const block = value.match(/^([>|])[-+]?$/);
+    if (block) {
+      const parts = [];
+      for (i++; i < lines.length && /^\s+\S/.test(lines[i]); i++) parts.push(lines[i].trim());
+      i--;
+      value = parts.join(block[1] === '|' ? '\n' : ' ');
+    } else if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
       value = value.slice(1, -1);
     }
     data[match[1]] = value;
@@ -179,6 +188,11 @@ export function validateSkill(skill) {
     warnings.push(
       `description is ${parsed.data.description.length} chars (warn at ${WARN_DESCRIPTION}); shorten it`,
     );
+  }
+
+  const modelInvoked = parsed.data['disable-model-invocation'] !== 'true';
+  if (modelInvoked && parsed.data.description && !TRIGGER_RE.test(parsed.data.description)) {
+    warnings.push('description should lead with a trigger ("Use when ...") so the agent knows when to invoke it');
   }
 
   const lineCount = text.split('\n').length;

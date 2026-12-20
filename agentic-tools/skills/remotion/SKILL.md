@@ -1,6 +1,6 @@
 ---
 name: remotion
-description: "Install Remotion and its upstream agent skills, then build, preview, render, and verify code-rendered videos: product demos, launch and marketing videos, and motion graphics. Includes troubleshooting."
+description: "Use when installing Remotion, or building, previewing, rendering, or verifying a code-rendered video."
 ---
 
 # Remotion

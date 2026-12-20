@@ -1,6 +1,6 @@
 ---
 name: agent-friendly-code
-description: "Use when writing, editing, or refactoring code, auditing a codebase for agent-hostile structure, or setting up a project's agent instruction file. Applies the read-time cost bar: searchable units, grep-unique names, explicit types, headless tests."
+description: "Use when writing, editing, or refactoring code, auditing a codebase for agent-hostile structure, or writing a project's agent instructions."
 ---
 
 # Agent-Friendly Code
