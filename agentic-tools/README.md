@@ -95,6 +95,7 @@ flag-based commands above stay unchanged.
 | Command | [`prune-comments`](./commands/prune-comments.md) | Running one focused tranche of the comment sweep: deleting what the code shows, recording excuses as issues, keeping decision records. |
 | Install guide (not a skill) | [`Remotion`](./install/remotion.md) | Installing Remotion, its upstream agent skills, and proving a render on Claude Code, Codex, OpenCode, or Pi. |
 | Install guide (not a skill) | [Matt Pocock skills](./install/matt-pocock-skills.md) | Installing all bundled skills from a fresh checkout and updating the vendored upstream collection. |
+| Install guide (not a skill) | [pstack](./install/pstack.md) | Installing pstack in Cursor, Claude Code, Codex, OpenCode, or Antigravity, a skill pack for rigorous engineering workflows such as `/poteto-mode`. |
 
 ## Prompt templates
 

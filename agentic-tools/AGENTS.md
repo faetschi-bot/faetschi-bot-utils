@@ -234,6 +234,7 @@ the OpenChamber port maps onto each CLI.
 |-------|-------------|
 | [`install/remotion.md`](./install/remotion.md) | The user wants to install Remotion, install its upstream agent skills, or prove a render. This is a setup guide, not an agent skill; the `remotion` skill wraps it. |
 | [`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) | Installing all bundled skills from a fresh checkout, including the vendored Matt Pocock collection, or updating that vendored collection. |
+| [`install/pstack.md`](./install/pstack.md) | The user wants to install pstack in Cursor, Claude Code, Codex, OpenCode, or Antigravity and run `/setup-pstack` and `/poteto-mode`. This is a setup guide, not an agent skill. |
 
 ## Vendored skills
 
