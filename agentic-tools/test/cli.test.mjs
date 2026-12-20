@@ -521,3 +521,31 @@ test('doctor warns when SKILL.md exceeds the line budget', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('doctor warns when a model-invoked description does not lead with a trigger', () => {
+  const dir = tempRoot('---\nname: sample\ndescription: "Prune tests."\n---\n\n# Sample\n');
+  const dir2 = tempRoot('---\nname: sample\ndescription: "Prune tests."\ndisable-model-invocation: true\n---\n\n# Sample\n');
+  try {
+    const warn = JSON.parse(run(['doctor', '--json', '--root', dir]).stdout);
+    assert.ok(warn.skills[0].warnings.some((w) => /lead with a trigger/.test(w)));
+    const manual = JSON.parse(run(['doctor', '--json', '--root', dir2]).stdout);
+    assert.ok(!manual.skills[0].warnings.some((w) => /lead with a trigger/.test(w)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir2, { recursive: true, force: true });
+  }
+});
+
+test('list and doctor parse folded and literal description blocks', () => {
+  const body = '---\nname: sample\ndescription: >-\n  Use when the user says\n  "sample".\n---\n\n# Sample\n';
+  const dir = tempRoot(body);
+  try {
+    const list = JSON.parse(run(['list', '--json', '--root', dir]).stdout);
+    assert.equal(list.skills[0].description, 'Use when the user says "sample".');
+    const doctor = JSON.parse(run(['doctor', '--json', '--root', dir]).stdout);
+    assert.equal(doctor.ok, true);
+    assert.ok(!doctor.skills[0].warnings.some((w) => /lead with a trigger/.test(w)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

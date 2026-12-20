@@ -255,7 +255,9 @@ by the maintainer; the archive did not include a license or notice. Its
 The 39 skills from `mattpocock/skills` are vendored at the commit recorded in
 each skill's `NOTICE.md`; the upstream MIT license is included with every skill.
 See [`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) for the
-included skill groups and update process.
+included skill groups and update process. Vendored bodies stay verbatim, but
+their `description` frontmatter is rewritten locally to lead with a trigger;
+re-apply that rewrite after copying upstream updates.
 
 ## Adding a skill (maintainers)
 
@@ -264,15 +266,23 @@ included skill groups and update process.
    ```markdown
    ---
    name: <name>
-   description: "One or two sentences saying when to invoke this skill."
+   description: >-
+     Use when the user says "<trigger>", or asks to <task>.
    ---
    ```
 
+   The description is the agent's trigger, not a summary of the skill: lead
+   with `Use when ...` (or `Use before ...`, `Invoke when ...`, `Trigger this
+   if ...`) and name the user's words. Leave the how-to for the body. This is
+   the [tstack](https://github.com/t3dotgg/tstack) convention. Skills with
+   `disable-model-invocation: true` are user-invoked and may describe
+   themselves instead.
 2. The `name` must be lowercase kebab-case and equal the directory name.
 3. Keep relative links inside the skill directory so they resolve after copy.
 4. Keep the pack cheap: target a description of 240 characters or less and a
    `SKILL.md` of about 100 lines; move detail into `references/`. `doctor` warns
-   above 400 characters or 250 lines.
+   above 400 characters or 250 lines, and when a model-invoked description does
+   not lead with a trigger.
 5. Run `npx agentic-tools doctor` and require `ok`.
 
 ## Adding a command (maintainers)

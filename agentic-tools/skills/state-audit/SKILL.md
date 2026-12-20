@@ -1,6 +1,6 @@
 ---
 name: state-audit
-description: "Find implicit state machines in an app and make evidence-backed decisions that improve user experience (UX), developer experience (DX), and agent experience (AX) without breaking existing behavior."
+description: "Use when finding implicit state machines and bugs in an app, or assessing a flow for user, developer, and agent experience (UX/DX/AX) without breaking behavior."
 ---
 
 # State Audit

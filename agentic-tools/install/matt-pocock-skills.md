@@ -33,6 +33,6 @@ The upstream `setup-matt-pocock-skills` skill explains Matt's setup flow for the
 
 ## Update the vendored skills
 
-To update, copy each directory containing an upstream `SKILL.md` under `skills/` into `agentic-tools/skills/`, preserving the directory contents and the skill's directory name. Refresh each skill's `NOTICE.md` with the new upstream commit and include the upstream MIT `LICENSE` file in every installed skill directory. Keep source files unchanged except for broken relative links to illustrative examples; `agentic-tools doctor` must pass after copying.
+To update, copy each directory containing an upstream `SKILL.md` under `skills/` into `agentic-tools/skills/`, preserving the directory contents and the skill's directory name. Refresh each skill's `NOTICE.md` with the new upstream commit and include the upstream MIT `LICENSE` file in every installed skill directory. Keep source files unchanged except for broken relative links to illustrative examples and the `description` frontmatter, which is rewritten to lead with a trigger (`Use when ...`). `agentic-tools doctor` must pass after copying and flags any model-invoked description that lost its trigger.
 
 Record the upstream commit in the PR and update the collection above if skill names or groups change. The upstream collection is [MIT licensed](https://github.com/mattpocock/skills/blob/main/LICENSE).

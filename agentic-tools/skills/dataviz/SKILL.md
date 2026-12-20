@@ -1,6 +1,6 @@
 ---
 name: dataviz
-description: Use this skill whenever you are about to create ANY chart, graph, plot, dashboard, or data visualization, in ANY output medium (HTML or React artifact, inline SVG, plotting code in matplotlib/plotly/d3/Recharts, or an image you will render). Read it BEFORE writing the first line of chart code, choosing chart colors, building a stat tile / meter / KPI row, or laying out a dashboard. Teaches a design-system-agnostic method: a form heuristic, a color formula with a runnable validator, mark specs, and interaction rules. A validated default palette is in references/palette.md.
+description: "Use whenever you create any chart, graph, plot, dashboard, or data visualization in any medium, before writing the first line of chart code, choosing colors, or laying out a dashboard."
 ---
 
 # Data Visualization

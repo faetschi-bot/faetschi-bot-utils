@@ -1,6 +1,6 @@
 ---
 name: deepen-simplify
-description: "Use when asked to deepen modules, simplify interfaces, or reduce complexity in existing code. Surgical, behavior-preserving refactoring: audit first, then land only the highest-ranked simplification."
+description: "Use when asked to deepen modules, simplify interfaces, or reduce complexity in existing code. Behavior-preserving: audit first, then one surgical change."
 ---
 
 # Deepen & Simplify

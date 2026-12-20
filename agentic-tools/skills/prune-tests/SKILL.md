@@ -1,6 +1,6 @@
 ---
 name: prune-tests
-description: Prune tests that guard no behavior.
+description: "Use when pruning tests that guard no behavior."
 argument-hint: "[optional path]"
 ---
 

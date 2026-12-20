@@ -1,6 +1,6 @@
 ---
 name: simple-english
-description: "Write, rewrite, review, or check technical documentation in ASD-STE100 Simplified Technical English (STE), with the approved word list, writing rules, and before/after examples."
+description: "Use when writing, rewriting, reviewing, or checking technical documentation in ASD-STE100 Simplified Technical English (STE)."
 license: MIT for the text of this skill. The word list in references/word-list.md comes from the ASD-STE100 dictionary, which is the property of ASD. Refer to NOTICE.md.
 metadata:
   source-specification: ASD-STE100 Issue 7 (2017-01-25)

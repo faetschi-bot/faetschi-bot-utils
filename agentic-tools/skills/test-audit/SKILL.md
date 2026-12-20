@@ -1,6 +1,6 @@
 ---
 name: test-audit
-description: "Invoke when writing, changing, reviewing, or sweeping tests. Gates new tests at authoring time and audits existing tests for low-value, implementation-coupled, or duplicative coverage, including the test-only production seams they keep alive."
+description: "Invoke when writing, changing, reviewing, or sweeping tests, including coverage that is low-value, implementation-coupled, or duplicative."
 ---
 
 # Test Audit

@@ -1,6 +1,6 @@
 ---
 name: prune-comments
-description: "Invoke when asked to delete or sweep comments, lower a comment baseline, continue a comment ban, or judge whether a comment should stay. Sorts each hit into tautology, stale, excuse, or decision record; tranche-based, never grep-only."
+description: "Invoke when asked to delete or sweep comments, lower a comment baseline, continue a comment ban, or judge whether a comment should stay."
 ---
 
 # Prune Comments

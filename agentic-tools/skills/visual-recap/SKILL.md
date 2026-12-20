@@ -1,6 +1,6 @@
 ---
 name: visual-recap
-description: "Turn a large PR, branch, commit, or diff into a self-contained HTML/PNG recap: file map, annotated diffs, diagrams, schema/API summaries, and real before/after screenshots. Authors the recap.json that visual-shot renders."
+description: "Use when turning a large PR, branch, commit, or diff into a visual recap: file map, annotated diffs, diagrams, and real before/after screenshots."
 ---
 
 # Visual Recap
