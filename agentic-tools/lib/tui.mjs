@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import { targetDir } from './skills.mjs';
 import { commandTargetDir } from './commands.mjs';
+import { PSTACK } from './pstack.mjs';
 
 // One entry per CLI the installer knows. `agents` is the shared .agents store;
 // commands rendered as skills (the codex command target) go to that same store.
@@ -30,6 +31,7 @@ export function createInitialState(catalog, { scope = 'project', method = 'copy'
     items: [
       ...catalog.skills.map((skill) => ({ type: 'skill', name: skill.name, description: skill.description || '', selected: true })),
       ...catalog.commands.map((command) => ({ type: 'command', name: command.name, description: command.description || '', selected: true })),
+      { type: 'integration', name: PSTACK.name, description: PSTACK.description, selected: false },
     ],
     itemCursor: 0,
     scope,
@@ -47,8 +49,11 @@ function hasInstallableWork(state) {
   const providers = PROVIDERS.filter((provider) => state.providers[provider.id]);
   const hasSkill = state.items.some((item) => item.type === 'skill' && item.selected);
   const hasCommand = state.items.some((item) => item.type === 'command' && item.selected);
+  const hasPstack = state.items.some((item) => item.type === 'integration' && item.name === PSTACK.name && item.selected)
+    && providers.some((provider) => PSTACK.providers.includes(provider.id));
   return (hasSkill && providers.some((provider) => provider.skillTarget))
-    || (hasCommand && providers.some((provider) => provider.commandTarget));
+    || (hasCommand && providers.some((provider) => provider.commandTarget))
+    || hasPstack;
 }
 
 export function handleKey(state, key, { pageSize = 10 } = {}) {
@@ -92,13 +97,13 @@ export function handleKey(state, key, { pageSize = 10 } = {}) {
       const item = next.items[next.itemCursor];
       item.selected = !item.selected;
     } else if (key === 's' || key === 'c' || key === 'a') {
-      const types = key === 's' ? ['skill'] : key === 'c' ? ['command'] : ['skill', 'command'];
+      const types = key === 's' ? ['skill'] : key === 'c' ? ['command'] : ['skill', 'command', 'integration'];
       const group = next.items.filter((item) => types.includes(item.type));
       const all = group.every((item) => item.selected);
       for (const item of group) item.selected = !all;
     } else if (key === 'enter' || key === 'tab') {
       if (next.items.some((item) => item.selected)) next.step = 'review';
-      else next.notice = 'Select at least one skill or command.';
+      else next.notice = 'Select at least one skill, command, or optional integration.';
     } else if (key === 'escape' || key === 'backspace') {
       next.step = 'providers';
     }
@@ -188,6 +193,21 @@ export function buildPlan(state, { cwd = process.cwd(), home = homedir() } = {})
     providers: entry.providers,
   }));
 
+  const pstackSelected = state.items.some((item) => item.type === 'integration' && item.name === PSTACK.name && item.selected);
+  const integrations = pstackSelected
+    ? providers
+        .filter((provider) => PSTACK.providers.includes(provider.id))
+        .map((provider) => ({
+          name: PSTACK.name,
+          provider: provider.id,
+          plugin: PSTACK.plugin,
+          scope: provider.id === 'claude' && !global ? 'project' : 'user',
+        }))
+    : [];
+  const skippedIntegrations = pstackSelected && integrations.length === 0
+    ? [{ name: PSTACK.name, reason: 'pstack TUI install needs Claude Code or Codex; see install/pstack.md for Cursor, OpenCode, and Antigravity' }]
+    : [];
+
   return {
     global,
     scope: state.scope,
@@ -197,9 +217,12 @@ export function buildPlan(state, { cwd = process.cwd(), home = homedir() } = {})
     canonicalDir,
     skillTargets,
     commandTargets,
+    integrations,
+    skippedIntegrations,
     skipped,
     selectedSkillCount: skillNames.length,
     selectedCommandCount: commandNames.length,
+    selectedIntegrationCount: pstackSelected ? 1 : 0,
   };
 }
 
@@ -274,6 +297,8 @@ function renderItems(state, cols, rows) {
   const totalSkills = state.items.filter((item) => item.type === 'skill').length;
   const selectedCommands = state.items.filter((item) => item.type === 'command' && item.selected).length;
   const totalCommands = state.items.filter((item) => item.type === 'command').length;
+  const selectedIntegrations = state.items.filter((item) => item.type === 'integration' && item.selected).length;
+  const totalIntegrations = state.items.filter((item) => item.type === 'integration').length;
   // Size the name column to the catalog so long vendored names stay readable;
   // narrow terminals trade name width for description width.
   const longestName = state.items.reduce((max, item) => Math.max(max, item.name.length), 0);
@@ -290,7 +315,9 @@ function renderItems(state, cols, rows) {
       if (lines.length > 0) lines.push({ text: '' });
       const label = item.type === 'skill'
         ? `Skills  ${selectedSkills}/${totalSkills}`
-        : `Commands  ${selectedCommands}/${totalCommands}`;
+        : item.type === 'command'
+          ? `Commands  ${selectedCommands}/${totalCommands}`
+          : `Optional  ${selectedIntegrations}/${totalIntegrations}`;
       lines.push({ text: `  ${paint(STYLE.bold, label)}` });
     }
     const cursor = index === state.itemCursor;
@@ -323,7 +350,7 @@ function renderItems(state, cols, rows) {
   const header = [
     ...headerLines(cols),
     stepLine,
-    `  ${paint(STYLE.dim, 'All items start selected. Space toggles one, s/c toggles a group.')}`,
+    `  ${paint(STYLE.dim, 'Skills and commands start selected. Space toggles one, s/c toggles a group.')}`,
     '',
   ];
   const body = [...header, ...visible.map((line) => line.text)];
@@ -367,6 +394,18 @@ function renderReview(state, cols, rows, ctx) {
   for (const skip of plan.skipped) {
     const who = skip.providers.map(providerLabel).join(', ');
     body.push(`    ${paint(STYLE.yellow, `skipped ${skip.name}`)} ${paint(STYLE.dim, `for ${who} (${skip.reason})`)}`);
+  }
+  body.push('', `  ${paint(STYLE.bold, `Optional  ${plan.selectedIntegrationCount} selected`)}`);
+  if (plan.integrations.length === 0 && plan.skippedIntegrations.length === 0) {
+    body.push(`    ${paint(STYLE.dim, 'none')}`);
+  }
+  for (const entry of plan.integrations) {
+    body.push(
+      `    ${pad(providerLabel(entry.provider), 30)} ${paint(STYLE.green, pad('plugin install', 19))} ${paint(STYLE.dim, `${entry.plugin} (${entry.scope} scope)`)}`,
+    );
+  }
+  for (const skip of plan.skippedIntegrations) {
+    body.push(`    ${paint(STYLE.yellow, `skipped ${skip.name}`)} ${paint(STYLE.dim, `(${skip.reason})`)}`);
   }
   if (state.notice) body.push('', `  ${paint(STYLE.yellow, state.notice)}`);
   return composeScreen(body, 's scope · m method · f overwrite · enter install · esc back · q quit', cols, rows);

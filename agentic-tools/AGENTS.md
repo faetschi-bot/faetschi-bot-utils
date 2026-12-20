@@ -64,10 +64,13 @@ non-zero on any problem.
 ## Use a skill
 
 In an interactive terminal a bare `npx agentic-tools install` opens the
-three-step TUI (providers, skills and commands, review; everything starts
-selected). It is for people at a keyboard: agents and scripts must pass names or
-`--all`, because without a TTY the bare command keeps exiting with the usage
-error. `--global`, `--link`, and `--force` pre-seed the review options. The
+three-step TUI (providers, skills and commands, review; skills and commands
+start selected, and the optional `pstack` entry at the end starts unselected).
+Selecting `pstack` with Claude Code or Codex CLI chosen as a provider runs that
+agent's plugin CLI to install `pstack@cursor-plugins`; other providers skip it
+and point at `install/pstack.md`. It is for people at a keyboard: agents and
+scripts must pass names or `--all`, because without a TTY the bare command
+keeps exiting with the usage error. `--global`, `--link`, and `--force` pre-seed the review options. The
 skills/commands step scales to the full catalog: PageUp/PageDown, Home, and End
 navigate it, the step header shows the visible item range, and the name column
 widens for long names. A command whose name collides with a selected skill in
@@ -234,7 +237,7 @@ the OpenChamber port maps onto each CLI.
 |-------|-------------|
 | [`install/remotion.md`](./install/remotion.md) | The user wants to install Remotion, install its upstream agent skills, or prove a render. This is a setup guide, not an agent skill; the `remotion` skill wraps it. |
 | [`install/matt-pocock-skills.md`](./install/matt-pocock-skills.md) | Installing all bundled skills from a fresh checkout, including the vendored Matt Pocock collection, or updating that vendored collection. |
-| [`install/pstack.md`](./install/pstack.md) | The user wants to install pstack in Cursor, Claude Code, Codex, OpenCode, or Antigravity and run `/setup-pstack` and `/poteto-mode`. This is a setup guide, not an agent skill. |
+| [`install/pstack.md`](./install/pstack.md) | The user wants to install pstack in Cursor, Claude Code, Codex, OpenCode, or Antigravity and run `/setup-pstack` and `/poteto-mode`, including the TUI's optional Claude Code or Codex plugin install. This is a setup guide, not an agent skill. |
 
 ## Vendored skills
 

@@ -33,22 +33,31 @@ needs no build step.
    the step header shows the visible range (for example `items 8-29 of 70`).
    The name column widens to fit the longest skill or command name. Toggle
    individual items with space, or a whole group: `s` toggles all skills, `c`
-   toggles all commands, `a` toggles everything.
+   toggles all commands, `a` toggles everything, including the optional
+   `pstack` entry at the end. `pstack` starts unselected. Selecting it with
+   Claude Code or Codex CLI as a provider runs that agent's plugin CLI
+   (`claude plugin marketplace add cursor/plugins`, then
+   `claude plugin install pstack@cursor-plugins`, or the `codex plugin`
+   equivalents). Claude Code honors Project/Global scope; Codex installs at
+   user scope. Other providers skip it; Cursor, OpenCode, and Antigravity users
+   follow [install/pstack.md](./install/pstack.md).
 3. **Review.** `s` switches Project/Global scope, `m` switches skills between
    Copy and Link (links point into the shared `.agents/skills` store and install
    its canonical copy automatically), and `f` toggles overwriting existing
-   destinations. Enter installs.
+   destinations. The Optional section shows the pstack plugin targets, or the
+   skipped hint when neither Claude Code nor Codex CLI is selected. Enter
+   installs.
 
 ![Interactive installer, step 2: skills](./docs/tui-items.png)
 
-![Interactive installer, step 2: commands](./docs/tui-commands.png)
+![Interactive installer, step 2: commands and optional pstack](./docs/tui-commands.png)
 
 If a command and a skill share a name and a provider would write both to the
 same directory (Codex and General `.agents` both write command skills to
 `.agents/skills`), the command is skipped and the review screen and install
 output say so. The other providers still receive it.
 
-![Interactive installer, step 3: review](./docs/tui-review.png)
+![Interactive installer, step 3: review with pstack selected](./docs/tui-review.png)
 
 `npx agentic-tools install --global`, `--link`, and `--force` pre-seed the
 corresponding review options. Esc steps back, `q` or Ctrl+C cancels. Without a
@@ -95,7 +104,7 @@ flag-based commands above stay unchanged.
 | Command | [`prune-comments`](./commands/prune-comments.md) | Running one focused tranche of the comment sweep: deleting what the code shows, recording excuses as issues, keeping decision records. |
 | Install guide (not a skill) | [`Remotion`](./install/remotion.md) | Installing Remotion, its upstream agent skills, and proving a render on Claude Code, Codex, OpenCode, or Pi. |
 | Install guide (not a skill) | [Matt Pocock skills](./install/matt-pocock-skills.md) | Installing all bundled skills from a fresh checkout and updating the vendored upstream collection. |
-| Install guide (not a skill) | [pstack](./install/pstack.md) | Installing pstack in Cursor, Claude Code, Codex, OpenCode, or Antigravity, a skill pack for rigorous engineering workflows such as `/poteto-mode`. |
+| Install guide (not a skill) | [pstack](./install/pstack.md) | Installing pstack in Cursor, Claude Code, Codex, OpenCode, or Antigravity, a skill pack for rigorous engineering workflows such as `/poteto-mode`. The TUI offers it as an optional Claude Code or Codex plugin install. |
 
 ## Prompt templates
 
