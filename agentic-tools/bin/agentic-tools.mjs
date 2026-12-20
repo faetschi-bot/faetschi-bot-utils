@@ -23,6 +23,7 @@ import {
   validateCommand,
 } from '../lib/commands.mjs';
 import { buildPlan, providerLabel, runInstallerTui } from '../lib/tui.mjs';
+import { installPstack } from '../lib/pstack.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -385,6 +386,21 @@ async function runInteractiveInstall(opts, root) {
   }
   for (const skip of plan.skipped) {
     console.log(`[agentic-tools] skipped ${skip.name} command for ${skip.providers.map(providerLabel).join(', ')}: ${skip.reason}`);
+  }
+  for (const entry of plan.integrations) {
+    console.log(`[agentic-tools] installing ${entry.name} -> ${providerLabel(entry.provider)} plugin ${entry.plugin} (${entry.scope} scope)`);
+    const result = installPstack({ provider: entry.provider, scope: entry.scope, cwd });
+    if (result.ok) {
+      console.log(`[agentic-tools] installed ${entry.name} -> ${entry.plugin} (${result.scope} scope)`);
+      console.log(`[agentic-tools] restart ${providerLabel(entry.provider)} to load pstack; see install/pstack.md for other agents`);
+    } else {
+      console.error(`[agentic-tools] failed to install ${entry.name}: ${result.message}`);
+      if (result.step) console.error(`[agentic-tools] run manually: ${result.step}`);
+      process.exitCode = 1;
+    }
+  }
+  for (const skip of plan.skippedIntegrations) {
+    console.log(`[agentic-tools] skipped ${skip.name}: ${skip.reason}`);
   }
 }
 

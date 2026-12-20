@@ -96,6 +96,17 @@ The install skips the `poteto-agent` agent. `agy plugin validate` on the same
 folder reports `Invalid model tier claude-opus-5-5-xhigh-fast`, so that agent
 does not load. The other 60 skills and `comment-sicko` do.
 
+## Install through the agentic-tools TUI
+
+Run `npx agentic-tools install`, keep Claude Code or Codex CLI selected as a
+provider, move to the `Optional` group at the end of the skills and commands
+list, and toggle `pstack` on. The TUI runs the plugin commands shown above for
+each selected supported provider. Claude Code honors the TUI scope (`project`
+writes `.claude/settings.json`; `global` uses `user` scope); Codex plugins
+install at user scope. It needs the matching `claude` or `codex` CLI on `PATH`
+and network access. Other providers skip `pstack` in the TUI; use the Cursor,
+OpenCode, or Antigravity steps above.
+
 ## Verify the install
 
 Restart the agent session if the plugin does not appear.
