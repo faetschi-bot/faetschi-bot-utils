@@ -50,14 +50,14 @@ needs no build step.
 
 ![Interactive installer, step 2: skills](./docs/tui-items.png)
 
-![Interactive installer, step 2: commands](./docs/tui-commands.png)
+![Interactive installer, step 2: commands and optional pstack](./docs/tui-commands.png)
 
 If a command and a skill share a name and a provider would write both to the
 same directory (Codex and General `.agents` both write command skills to
 `.agents/skills`), the command is skipped and the review screen and install
 output say so. The other providers still receive it.
 
-![Interactive installer, step 3: review](./docs/tui-review.png)
+![Interactive installer, step 3: review with pstack selected](./docs/tui-review.png)
 
 `npx agentic-tools install --global`, `--link`, and `--force` pre-seed the
 corresponding review options. Esc steps back, `q` or Ctrl+C cancels. Without a
