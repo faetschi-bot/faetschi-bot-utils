@@ -11,9 +11,14 @@ skills.
 
 ## Requirements
 
-- Cursor, or Claude Code with plugin marketplace support.
-- Network access to fetch the `cursor/plugins` GitHub marketplace.
+- Cursor, Claude Code, Codex, OpenCode, or Antigravity (`agy`).
+- Network access to fetch the `cursor/plugins` GitHub repository.
 - pstack is MIT licensed.
+
+Upstream ships a Cursor build (`pstack/`) and a Claude Code build
+(`harness/pstack/claude-code/`). Codex, OpenCode, and Antigravity have no
+upstream adapter. The steps below for those agents install the Claude Code
+build, so their command names and tool names may differ from the upstream docs.
 
 ## Install in Cursor
 
@@ -50,6 +55,47 @@ stays on the installed version until you update it. To turn auto-update on, run
 `/plugin`, open the **marketplaces** tab, select `cursor-plugins`, and choose
 **enable auto-update**.
 
+## Install in Codex
+
+Codex reads the same marketplace. Run:
+
+```bash
+codex plugin marketplace add cursor/plugins
+codex plugin add pstack@cursor-plugins
+```
+
+The install uses the Claude Code build. Codex has no upstream adapter, so check
+which skill names Codex exposes before you rely on `poteto-mode` or the
+`pstack:` names.
+
+## Install in OpenCode
+
+OpenCode does not install from the `cursor/plugins` marketplace. Copy the
+skills and agents into your OpenCode config by hand:
+
+```bash
+git clone --depth 1 https://github.com/cursor/plugins.git cursor-plugins
+mkdir -p ~/.config/opencode/agents
+cp -r cursor-plugins/harness/pstack/claude-code/skills/. ~/.config/opencode/skills/
+cp cursor-plugins/harness/pstack/claude-code/agents/*.md ~/.config/opencode/agents/
+```
+
+On Windows, use `%USERPROFILE%\.config\opencode` for `~/.config/opencode`.
+
+## Install in Antigravity
+
+Antigravity installs from a local folder. Clone the repository, then install the
+Claude Code build with `agy`:
+
+```bash
+git clone --depth 1 https://github.com/cursor/plugins.git cursor-plugins
+agy plugin install cursor-plugins/harness/pstack/claude-code
+```
+
+The install skips the `poteto-agent` agent. `agy plugin validate` on the same
+folder reports `Invalid model tier claude-opus-5-5-xhigh-fast`, so that agent
+does not load. The other 60 skills and `comment-sicko` do.
+
 ## Verify the install
 
 Restart the agent session if the plugin does not appear.
@@ -58,6 +104,9 @@ Restart the agent session if the plugin does not appear.
 |-------|-------|
 | Cursor | The `/` menu lists `poteto-mode`; `/poteto-help` responds. |
 | Claude Code | `claude plugin list` shows `pstack@cursor-plugins` enabled, or `/plugin` lists it as installed; `/pstack:poteto-help` responds. |
+| Codex | `codex plugin list` shows `pstack@cursor-plugins` as `installed, enabled`. |
+| OpenCode | `~/.config/opencode/skills/poteto-mode/SKILL.md` exists and the skill appears in the skill list. |
+| Antigravity | `agy plugin list` shows `pstack` enabled. |
 
 A plugin that does not appear in the agent's menu or plugin list is not
 installed.
@@ -90,6 +139,13 @@ task.
   restart Claude Code to apply it.
 - Claude Code remove: `claude plugin uninstall pstack@cursor-plugins`, or remove
   it in `/plugin`.
+- Codex update: `codex plugin marketplace upgrade cursor-plugins` refreshes the
+  marketplace snapshot. Remove and add the plugin again to apply it.
+- Codex remove: `codex plugin remove pstack@cursor-plugins`.
+- OpenCode update: pull the clone again and repeat the `cp` steps. Remove by
+  deleting the copied skill and agent folders from `~/.config/opencode`.
+- Antigravity update: pull the clone and run `agy plugin install` again. Remove
+  with `agy plugin uninstall pstack`.
 - Cursor update and remove: use Cursor's plugin manager.
 
 Sources: [cursor/plugins pstack](https://github.com/cursor/plugins/tree/main/pstack) ·
