@@ -195,6 +195,7 @@ the OpenChamber port maps onto each CLI.
 
 | Skill | Use it when |
 |-------|-------------|
+| [`critical-advisor`](./skills/critical-advisor/SKILL.md) | The user asks for an independent, critical-thinking advisor to challenge assumptions and highlight blind spots. |
 | [`agent-friendly-code`](./skills/agent-friendly-code/SKILL.md) | Writing or changing code, auditing a codebase for agent-hostile structure, or setting up a project's agent instruction file. Applies the read-time cost bar. |
 | [`test-audit`](./skills/test-audit/SKILL.md) | Writing, changing, reviewing, or sweeping tests. Gates new tests and audits low-value, implementation-coupled, or duplicative coverage. |
 | [`state-audit`](./skills/state-audit/SKILL.md) | Finding implicit state machines and bugs, then assessing each flow for user, developer, and agent experience (UX/DX/AX) while preserving behavior. |
