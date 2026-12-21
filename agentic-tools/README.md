@@ -70,6 +70,7 @@ flag-based commands above stay unchanged.
 | Type | Tool/skill | Use it when |
 |------|------------|-------------|
 | Prompt collection | [`prompts/`](./prompts) | Browsing standalone prompt templates to reuse directly or adapt into commands. |
+| Skill | [`critical-advisor`](./skills/critical-advisor/SKILL.md) | The user asks for an independent, critical-thinking advisor to challenge assumptions and highlight blind spots. |
 | Skill | [`karpathy-guidelines`](./skills/karpathy-guidelines/SKILL.md) | Applying guidelines for simple, surgical code changes with explicit assumptions and verifiable goals. |
 | Skill | [`agent-friendly-code`](./skills/agent-friendly-code/SKILL.md) | Writing or changing code, auditing a codebase for agent-hostile structure, or setting up a project's agent instruction file. Applies the read-time cost bar. |
 | Skill | [`test-audit`](./skills/test-audit/SKILL.md) | Writing, changing, reviewing, or sweeping tests. Gates new tests at authoring time and audits existing tests for low-value, implementation-coupled, or duplicative coverage. |
