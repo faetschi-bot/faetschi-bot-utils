@@ -93,6 +93,7 @@ flag-based commands above stay unchanged.
 | Command | [`debug`](./commands/debug.md) | Investigating an issue to root cause before any fix is proposed. |
 | Command | [`explore`](./commands/explore.md) | Getting a high-level orientation tour of an unfamiliar codebase. |
 | Command | [`finish`](./commands/finish.md) | Asking a separate agent to review completed work for remaining bugs and improvements. |
+| Command | [`conviction-check`](./commands/conviction-check.md) | Asking how much conviction stands behind the recommendations so far, and whether you would still stand by them if the stakes were your life. |
 | Command | [`handoff-review`](./commands/handoff-review.md) | Producing a review handoff for another agent to review the work. |
 | Command | [`plan-feature`](./commands/plan-feature.md) | Turning a feature idea into a concrete implementation plan through a guided dialogue. |
 | Command | [`product-audit`](./commands/product-audit.md) | Independently auditing a product and codebase, comparing it with a greenfield design, and producing a prioritized roadmap. |
