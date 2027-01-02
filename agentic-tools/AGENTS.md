@@ -217,6 +217,7 @@ the OpenChamber port maps onto each CLI.
 |---------|-------------|
 | [`catch-up`](./commands/catch-up.md) | Returning to a project and needing the branch state, in-progress work, and next step. |
 | [`clean-codebase-loop`](./commands/clean-codebase-loop.md) | Running an autonomous whole-codebase simplification loop that ends in a PR or set of PRs. |
+| [`conviction-check`](./commands/conviction-check.md) | Asking how much conviction stands behind the recommendations so far, and whether you would still stand by them if the stakes were your life. |
 | [`correct`](./commands/correct.md) | Turning repeated repo mistakes into architecture, types, lints, tests, and formal models, each proven against a real past bug. |
 | [`craft-goal`](./commands/craft-goal.md) | Turning an idea or task into a clear, verifiable Goal through a guided dialogue. |
 | [`debug`](./commands/debug.md) | Investigating an issue to root cause before any fix is proposed. |
