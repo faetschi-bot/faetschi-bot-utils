@@ -1,6 +1,6 @@
 # agentic-tools
 
-Reusable prompts, skills, slash commands (and, later, hooks) for AI coding agents I use daily.
+Reusable prompts, skills, slash commands (and hooks) for AI coding agents I use daily.
 
 The pack is language-agnostic: its prompts, skills, and commands are text the agent reads, not programs that run in your project.
 
