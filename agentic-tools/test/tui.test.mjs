@@ -55,10 +55,11 @@ test('initial state selects every provider and every item except optional pstack
     'skill:shared',
     'command:beta',
     'command:shared',
+    'integration:agents.md',
     'integration:pstack',
   ]);
   assert.ok(state.items.filter((item) => item.type !== 'integration').every((item) => item.selected));
-  assert.equal(state.items.find((item) => item.type === 'integration').selected, false);
+  assert.equal(state.items.find((item) => item.name === 'pstack').selected, false);
   assert.equal(state.scope, 'project');
   assert.equal(state.method, 'copy');
   assert.equal(state.overwrite, false);
@@ -104,14 +105,14 @@ test('items step toggles single items and whole groups, and requires a selection
 test('optional pstack starts off, toggles alone, and s/c leave it alone', () => {
   let state = press(createInitialState(catalog), 'enter', 'end').state;
   assert.equal(state.items[state.itemCursor].type, 'integration');
-  const before = state.items.find((item) => item.type === 'integration').selected;
+  const before = state.items.find((item) => item.name === 'pstack').selected;
   state = press(state, 's', 'c').state;
-  assert.equal(state.items.find((item) => item.type === 'integration').selected, before);
+  assert.equal(state.items.find((item) => item.name === 'pstack').selected, before);
   state = press(state, 'a').state;
-  assert.equal(state.items.find((item) => item.type === 'integration').selected, true);
+  assert.equal(state.items.find((item) => item.name === 'pstack').selected, true);
   assert.ok(state.items.every((item) => item.selected));
   state = press(state, 'space').state;
-  assert.equal(state.items.find((item) => item.type === 'integration').selected, false);
+  assert.equal(state.items.find((item) => item.name === 'pstack').selected, false);
 });
 
 test('items step pages, jumps to ends, and clamps at the list bounds', () => {
@@ -133,7 +134,7 @@ test('items step pages, jumps to ends, and clamps at the list bounds', () => {
   page('pageup');
   assert.equal(state.itemCursor, 20);
   page('end');
-  assert.equal(state.itemCursor, 30);
+  assert.equal(state.itemCursor, 31);
   page('home');
   assert.equal(state.itemCursor, 0);
   page('pageup');
@@ -264,7 +265,7 @@ test('review shows the pstack plugin targets and skips it without Claude Code or
   assert.match(globalReview, /Claude Code\s+plugin install\s+pstack@cursor-plugins \(user scope\)/);
 
   const opencodeOnly = onlyProviders(state, ['opencode']);
-  for (const item of opencodeOnly.items) item.selected = item.type === 'integration';
+  for (const item of opencodeOnly.items) item.selected = item.name === 'pstack';
   const skippedReview = strip(render(opencodeOnly, { cols: 120, rows: 40, cwd, home }));
   assert.match(skippedReview, /Optional  1 selected/);
   assert.match(skippedReview, /skipped pstack/);
@@ -278,7 +279,7 @@ test('review shows the pstack plugin targets and skips it without Claude Code or
 test('review advances when pstack is the only selected item and Claude Code or Codex is selected', () => {
   for (const provider of ['claude', 'codex']) {
     const state = onlyProviders(createInitialState(catalog), [provider]);
-    for (const item of state.items) item.selected = item.type === 'integration';
+    for (const item of state.items) item.selected = item.name === 'pstack';
     state.step = 'review';
     const install = press(state, 'enter');
     assert.equal(install.result?.type, 'install');
@@ -302,10 +303,10 @@ test('render draws all three screens and truncates to the terminal width', () =>
 
   const items = strip(render(press(initial, 'enter').state, { cols: 100, rows: 30, cwd, home }));
   assert.match(items, /Step 2 of 3/);
-  assert.match(items, /items 1-5 of 5/);
+  assert.match(items, /items 1-6 of 6/);
   assert.match(items, /Skills  2\/2/);
   assert.match(items, /Commands  2\/2/);
-  assert.match(items, /Optional  0\/1/);
+  assert.match(items, /Optional  0\/2/);
   assert.match(items, /\[ \] pstack/);
   assert.match(items, /alpha/);
 
@@ -347,8 +348,8 @@ test('render keeps every packaged skill and command name intact', () => {
   }
   assert.ok(text.includes(`Skills  ${catalog.skills.length}/${catalog.skills.length}`));
   assert.ok(text.includes(`Commands  ${catalog.commands.length}/${catalog.commands.length}`));
-  assert.ok(text.includes('Optional  0/1'));
-  assert.ok(text.includes('items 1-' + (total + 1) + ' of ' + (total + 1)));
+  assert.ok(text.includes('Optional  0/2'));
+  assert.ok(text.includes('items 1-' + (total + 2) + ' of ' + (total + 2)));
 });
 
 test('items view reports the visible range and scrolls to the cursor', () => {

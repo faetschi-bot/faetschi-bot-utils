@@ -1,6 +1,6 @@
 {
   "name": "agentic-tools",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "Reusable prompts, skills, and slash commands for AI coding agents.",
   "keywords": [
     "agent",
@@ -32,6 +32,7 @@
     "skills",
     "prompts",
     "commands",
+    "agents-md",
     "install",
     "AGENTS.md",
     "README.md",
@@ -43,7 +44,7 @@
   "scripts": {
     "test": "node --test",
     "validate": "node bin/agentic-tools.mjs doctor",
-    "prepack": "node --check bin/agentic-tools.mjs && node --check lib/skills.mjs && node bin/agentic-tools.mjs doctor",
-    "prepublishOnly": "node --check bin/agentic-tools.mjs && node --check lib/skills.mjs && node bin/agentic-tools.mjs doctor"
+    "prepack": "node --check bin/agentic-tools.mjs && node --check lib/skills.mjs && node --check lib/agents-md.mjs && node bin/agentic-tools.mjs doctor",
+    "prepublishOnly": "node --check bin/agentic-tools.mjs && node --check lib/skills.mjs && node --check lib/agents-md.mjs && node bin/agentic-tools.mjs doctor"
   }
 }

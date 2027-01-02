@@ -109,7 +109,7 @@ installs every skill and command to every provider.
    - The name column widens to fit the longest skill or command name. Toggle
    individual items with space, or a whole group: `s` toggles all skills, `c`
    toggles all commands, `a` toggles everything, including the optional
-   `pstack` entry at the end.
+   `agents.md` and `pstack` entries at the end.
    - `pstack` starts unselected. Selecting it with Claude Code or Codex CLI
    as a provider runs that agent's plugin CLI
    (`claude plugin marketplace add cursor/plugins`, then
@@ -121,7 +121,8 @@ installs every skill and command to every provider.
    Copy and Link (links point into the shared `.agents/skills` store and install
    its canonical copy automatically), and `f` toggles overwriting existing
    destinations. The Optional section shows the pstack plugin targets, or the
-   skipped hint when neither Claude Code nor Codex CLI is selected. Enter
+   skipped hint when neither Claude Code nor Codex CLI is selected. `↑`/`↓`
+   scroll when the list is longer than the terminal. Enter
    installs.
 
 ![Interactive installer, step 2: skills](./docs/tui-items.png)
@@ -185,6 +186,43 @@ $ npx agentic-tools doctor --json
   ]
 }
 ```
+
+## Layered AGENTS.md
+
+Claude Code and Codex each keep private memory, so switching agents loses the
+context. These sections move the memory into the repository (`NOTES.md`).
+
+| Layer | File | Section |
+|-------|------|---------|
+| Global | `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`, `~/.pi/agent/AGENTS.md`, `~/.gemini/AGENTS.md` | [precedence and memory rule](./agents-md/global.md) |
+| Homerepo | `<homerepo>/AGENTS.md` | [rules across repositories](./agents-md/homerepo.md) |
+| Project | `<git root>/AGENTS.md` | [the `NOTES.md` protocol](./agents-md/project.md) |
+
+```bash
+npx agentic-tools install --agents-md --homerepo ~/repos --dry-run   # preview
+npx agentic-tools install --agents-md --homerepo ~/repos             # all three
+npx agentic-tools install --agents-md --tier project                 # one layer
+npx agentic-tools install --agents-md --homerepo ~/repos --remove    # take it out
+```
+
+In the interactive installer, select `agents.md` under Optional. It writes all
+three layers for the selected providers whatever the Project/Global scope, and
+the review screen lists each file first. The homerepo defaults to the folder that
+holds the current repository, unless that is your home folder or `/`; set it with
+`--homerepo <path>`.
+
+- Only agents whose config folder exists get a global file. `--target <name>`
+  (repeatable) picks them yourself.
+- Existing content stays. The section is added once inside HTML comment markers,
+  after any frontmatter; `--force` replaces only that marked section.
+- `--remove` strips the sections and deletes a file that has nothing else left.
+- Codex and Antigravity do not load files above a git root, so the global section
+  points them to the homerepo file.
+- Claude Code ignores `AGENTS.md` when a `CLAUDE.md` applies. In that case the
+  installer adds an `@AGENTS.md` import to that layer. Claude Code older than
+  2.1.277 does not read `AGENTS.md` at all.
+- `NOTES.md` is committed, so parallel branches can conflict on it. Resolve the
+  conflict by keeping what is still true.
 
 ## Use a skill
 
