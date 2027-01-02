@@ -24,7 +24,7 @@ export function providerLabel(id) {
   return PROVIDER_BY_ID.get(id)?.label ?? id;
 }
 
-export function createInitialState(catalog, { scope = 'project', method = 'copy', overwrite = false, homerepo } = {}) {
+export function createInitialState(catalog, { scope = 'project', method = 'copy', overwrite = false, homerepo, root } = {}) {
   return {
     step: 'providers',
     providerCursor: 0,
@@ -40,6 +40,8 @@ export function createInitialState(catalog, { scope = 'project', method = 'copy'
     method,
     overwrite,
     homerepo,
+    root,
+    reviewScroll: 0,
     notice: '',
   };
 }
@@ -115,7 +117,12 @@ export function handleKey(state, key, { pageSize = 10 } = {}) {
   }
 
   if (next.step === 'review') {
-    if (key === 's') next.scope = next.scope === 'project' ? 'global' : 'project';
+    // render wraps the offset, so it needs no bounds here.
+    if (key === 'up' || key === 'k') next.reviewScroll -= 1;
+    else if (key === 'down' || key === 'j') next.reviewScroll += 1;
+    else if (key === 'pageup') next.reviewScroll -= pageSize;
+    else if (key === 'pagedown') next.reviewScroll += pageSize;
+    else if (key === 's') next.scope = next.scope === 'project' ? 'global' : 'project';
     else if (key === 'm') next.method = next.method === 'copy' ? 'link' : 'copy';
     else if (key === 'f') next.overwrite = !next.overwrite;
     else if (key === 'escape' || key === 'backspace') next.step = 'items';
@@ -214,11 +221,20 @@ export function buildPlan(state, { cwd = process.cwd(), home = homedir() } = {})
 
   const agentsMdSelected = state.items.some((item) => item.type === 'integration' && item.name === AGENTS_MD.name && item.selected);
   const agentsMd = agentsMdSelected
-    ? planAgentsMd({ providers: providers.map((provider) => provider.id), cwd, home, homerepo: state.homerepo })
-    : [];
+    ? planAgentsMd({
+        providers: providers.map((provider) => provider.id),
+        cwd,
+        home,
+        homerepo: state.homerepo,
+        root: state.root,
+        installedOnly: true,
+      })
+    : { ops: [], skipped: [] };
 
   return {
-    agentsMd,
+    agentsMdSelected,
+    agentsMd: agentsMd.ops,
+    agentsMdSkipped: agentsMd.skipped,
     global,
     scope: state.scope,
     method: state.method,
@@ -387,8 +403,15 @@ function renderReview(state, cols, rows, ctx) {
     optionLine('m', 'Skills', state.method === 'link' ? 'Link' : 'Copy', state.method === 'link' ? '(links point into the shared .agents store)' : '(independent copies)'),
     optionLine('f', 'Existing', state.overwrite ? 'Overwrite' : 'Skip', state.overwrite ? '(--force)' : '(refuse existing destinations)'),
     '',
-    `  ${paint(STYLE.bold, `Skills  ${plan.selectedSkillCount} selected`)}`,
   ];
+  // Listed first: these files can be outside the project, whatever the scope.
+  if (plan.agentsMdSelected) {
+    body.push(`  ${paint(STYLE.bold, 'agents.md')}  ${paint(STYLE.dim, 'adds a section to these files; scope does not apply')}`);
+    for (const entry of plan.agentsMd) body.push(`    ${pad(entry.tier, 9)} ${displayPath(entry.path, ctx)}`);
+    for (const reason of plan.agentsMdSkipped) body.push(`    ${paint(STYLE.yellow, `skipped ${reason}`)}`);
+    body.push('');
+  }
+  body.push(`  ${paint(STYLE.bold, `Skills  ${plan.selectedSkillCount} selected`)}`);
   if (plan.skillTargets.length === 0) body.push(`    ${paint(STYLE.dim, 'none for the selected providers')}`);
   for (const entry of plan.skillTargets) {
     const who = entry.implicit ? 'Shared .agents store' : entry.providers.map(providerLabel).join(', ');
@@ -406,11 +429,8 @@ function renderReview(state, cols, rows, ctx) {
     body.push(`    ${paint(STYLE.yellow, `skipped ${skip.name}`)} ${paint(STYLE.dim, `for ${who} (${skip.reason})`)}`);
   }
   body.push('', `  ${paint(STYLE.bold, `Optional  ${plan.selectedIntegrationCount} selected`)}`);
-  if (plan.agentsMd.length === 0 && plan.integrations.length === 0 && plan.skippedIntegrations.length === 0) {
+  if (plan.integrations.length === 0 && plan.skippedIntegrations.length === 0) {
     body.push(`    ${paint(STYLE.dim, 'none')}`);
-  }
-  for (const entry of plan.agentsMd) {
-    body.push(`    ${pad(`agents.md ${entry.tier}`, 30)} ${paint(STYLE.green, pad('add section', 19))} ${paint(STYLE.dim, displayPath(entry.path, ctx))}`);
   }
   for (const entry of plan.integrations) {
     body.push(
@@ -421,7 +441,15 @@ function renderReview(state, cols, rows, ctx) {
     body.push(`    ${paint(STYLE.yellow, `skipped ${skip.name}`)} ${paint(STYLE.dim, `(${skip.reason})`)}`);
   }
   if (state.notice) body.push('', `  ${paint(STYLE.yellow, state.notice)}`);
-  return composeScreen(body, 's scope · m method · f overwrite · enter install · esc back · q quit', cols, rows);
+  const maxBody = Math.max(1, rows - 2);
+  let visible = body;
+  if (body.length > maxBody) {
+    const height = Math.max(1, maxBody - 1);
+    const start = wrap(state.reviewScroll, body.length - height + 1);
+    const hidden = body.length - height;
+    visible = [...body.slice(start, start + height), `  ${paint(STYLE.yellow, `↑↓ scroll: ${hidden} more lines`)}`];
+  }
+  return composeScreen(visible, 's scope · m method · f overwrite · enter install · esc back · q quit', cols, rows);
 }
 
 export function render(state, { cols = 80, rows = 24, cwd = process.cwd(), home = homedir() } = {}) {
@@ -479,12 +507,19 @@ export function runInstallerTui({
     const onKey = (str, key) => {
       const name = normalizeKey(str, key);
       if (!name) return;
-      const { rows } = size();
-      const handled = handleKey(state, name, { pageSize: Math.max(1, rows - 10) });
-      state = handled.state;
-      if (handled.result?.type === 'cancel') finish(null);
-      else if (handled.result?.type === 'install') finish(state);
-      else draw();
+      try {
+        const { rows } = size();
+        const handled = handleKey(state, name, { pageSize: Math.max(1, rows - 10) });
+        state = handled.state;
+        if (handled.result?.type === 'cancel') finish(null);
+        else if (handled.result?.type === 'install') finish(state);
+        else draw();
+      } catch (error) {
+        // Restore the terminal before the error is reported.
+        closed = true;
+        cleanup();
+        rejectPromise(error);
+      }
     };
     try {
       readline.emitKeypressEvents(input);

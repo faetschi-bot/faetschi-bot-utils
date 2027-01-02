@@ -44,7 +44,7 @@
   "scripts": {
     "test": "node --test",
     "validate": "node bin/agentic-tools.mjs doctor",
-    "prepack": "node --check bin/agentic-tools.mjs && node --check lib/skills.mjs && node bin/agentic-tools.mjs doctor",
-    "prepublishOnly": "node --check bin/agentic-tools.mjs && node --check lib/skills.mjs && node bin/agentic-tools.mjs doctor"
+    "prepack": "node --check bin/agentic-tools.mjs && node --check lib/skills.mjs && node --check lib/agents-md.mjs && node bin/agentic-tools.mjs doctor",
+    "prepublishOnly": "node --check bin/agentic-tools.mjs && node --check lib/skills.mjs && node --check lib/agents-md.mjs && node bin/agentic-tools.mjs doctor"
   }
 }

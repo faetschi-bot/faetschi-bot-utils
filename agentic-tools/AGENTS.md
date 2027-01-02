@@ -160,8 +160,9 @@ npx agentic-tools list --commands # commands
 
 Run `npx agentic-tools install --agents-md --homerepo <path> --dry-run`, show the
 user the file list, then run it without `--dry-run`. Ask for the homerepo path if
-you do not know it. `--tier global|homerepo|project` installs one layer. Existing
-content is kept. Details: [README](./README.md#layered-agentsmd).
+you do not know it. `--tier global|homerepo|project` installs one layer, and `--remove`
+takes the sections out. Existing content is kept. Details:
+[README](./README.md#layered-agentsmd).
 
 ## Use a command
 
