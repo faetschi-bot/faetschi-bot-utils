@@ -28,20 +28,22 @@ needs no build step.
 1. **Providers.** Toggle Claude Code, Codex CLI, OpenCode, Pi, Antigravity, and
    General (`.agents`). The hint on each row shows whether it takes skills,
    commands, or both.
-2. **Skills & commands.** The list scrolls through the full catalog: `↑`/`↓`
+2. **Skills & commands.**
+   - The list scrolls through the full catalog: `↑`/`↓`
    move one row, PageUp/PageDown move a page, Home/End jump to the ends, and
-   the step header shows the visible range (for example `items 8-29 of 70`).
-   The name column widens to fit the longest skill or command name. Toggle
+   the step header shows the visible range.
+   - The name column widens to fit the longest skill or command name. Toggle
    individual items with space, or a whole group: `s` toggles all skills, `c`
    toggles all commands, `a` toggles everything, including the optional
-   `pstack` entry at the end. `pstack` starts unselected. Selecting it with
-   Claude Code or Codex CLI as a provider runs that agent's plugin CLI
+   `pstack` entry at the end.
+   - `pstack` starts unselected. Selecting it with Claude Code or Codex CLI
+   as a provider runs that agent's plugin CLI
    (`claude plugin marketplace add cursor/plugins`, then
    `claude plugin install pstack@cursor-plugins`, or the `codex plugin`
    equivalents). Claude Code honors Project/Global scope; Codex installs at
    user scope. Other providers skip it; Cursor, OpenCode, and Antigravity users
    follow [install/pstack.md](./install/pstack.md).
-3. **Review.** `s` switches Project/Global scope, `m` switches skills between
+4. **Review.** `s` switches Project/Global scope, `m` switches skills between
    Copy and Link (links point into the shared `.agents/skills` store and install
    its canonical copy automatically), and `f` toggles overwriting existing
    destinations. The Optional section shows the pstack plugin targets, or the
