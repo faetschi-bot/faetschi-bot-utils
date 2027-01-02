@@ -24,7 +24,8 @@ import {
 } from '../lib/commands.mjs';
 import { buildPlan, providerLabel, runInstallerTui } from '../lib/tui.mjs';
 import { installPstack } from '../lib/pstack.mjs';
-import { existsSync, readFileSync } from 'node:fs';
+import { GLOBAL_FILES, TIERS, applyAgentsMd, defaultHomerepo, planAgentsMd } from '../lib/agents-md.mjs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(here, '..');
@@ -45,6 +46,7 @@ Usage:
   agentic-tools install [options]                  interactive installer (terminal only, no names needed)
   agentic-tools install <name...> [options]        copy skills (or commands) into an agent directory
   agentic-tools install --all [options]            copy every skill (or command) in the pack
+  agentic-tools install --agents-md [options]      add the layered AGENTS.md sections
 
 Options:
   --root <path>        package root to inspect (default: this package)
@@ -60,6 +62,14 @@ Options:
   --dry-run            report what would be installed without writing anything
   --json               print a machine-readable result object
   --help               show this help
+
+AGENTS.md options (with --agents-md; --force, --dry-run, --json also apply):
+  --tier <name>        global, homerepo, or project; repeatable (default: all)
+  --global             same as --tier global
+  --homerepo <path>    folder that holds your repositories; without it the
+                       homerepo layer is skipped
+  --target <name>      only for claude, codex, opencode, pi, or antigravity
+  Existing files keep their content; the section is prepended once.
 
 Skill targets (project / global):
   opencode     .opencode/skills        ~/.config/opencode/skills
@@ -106,6 +116,9 @@ function parse(argv) {
     else if (a === '--link') o.link = true;
     else if (a === '--dry-run') o.dryRun = true;
     else if (a === '--commands') o.commands = true;
+    else if (a === '--agents-md') o.agentsMd = true;
+    else if (a === '--homerepo') o.homerepo = val();
+    else if (a === '--tier') (o.tiers ??= []).push(val());
     else if (a === '--help' || a === '-h') o.help = true;
     else if (a.startsWith('--')) throw new CliError(`Unknown option: ${a}`);
     else o.names.push(a);
@@ -333,6 +346,44 @@ function runInstallCommands(opts, root) {
   reportInstall(opts, root, 'commands', target, destBase, installed);
 }
 
+function reportAgentsMd(results, dryRun) {
+  const verbs = { create: 'created', prepend: 'prepended to', update: 'updated', unchanged: 'unchanged', outdated: 'kept (differs; --force updates)' };
+  for (const { tier, path, action } of results) {
+    const verb = dryRun && ['create', 'prepend', 'update'].includes(action) ? `would ${action}` : verbs[action];
+    console.log(`[agentic-tools] ${verb} ${tier} -> ${path}`);
+  }
+}
+
+function checkHomerepo(path) {
+  if (path && !(existsSync(path) && statSync(path).isDirectory())) {
+    throw new CliError(`--homerepo is not a directory: ${path}`);
+  }
+}
+
+function runInstallAgentsMd(opts) {
+  if (opts.names.length || opts.all || opts.commands || opts.dir || opts.link) {
+    throw new CliError('--agents-md cannot be combined with names, --all, --commands, --dir, or --link');
+  }
+  const tiers = opts.tiers ?? (opts.global ? ['global'] : TIERS);
+  const unknown = tiers.find((tier) => !TIERS.includes(tier));
+  if (unknown) throw new CliError(`Unknown tier: ${unknown} (expected ${TIERS.join(', ')})`);
+  if (opts.target && !GLOBAL_FILES[opts.target]) {
+    throw new CliError(`Unknown target: ${opts.target} (expected ${Object.keys(GLOBAL_FILES).join(', ')})`);
+  }
+  if (opts.tiers?.includes('homerepo') && !opts.homerepo) throw new CliError('--tier homerepo needs --homerepo <path>');
+  checkHomerepo(opts.homerepo);
+  const providers = opts.target ? [opts.target] : Object.keys(GLOBAL_FILES);
+  const installed = applyAgentsMd(planAgentsMd({ providers, tiers, homerepo: opts.homerepo }), opts);
+  if (opts.json) {
+    console.log(JSON.stringify({ ok: true, kind: 'agents-md', dryRun: !!opts.dryRun, installed }, null, 2));
+    return;
+  }
+  reportAgentsMd(installed, opts.dryRun);
+  if (tiers.includes('homerepo') && !opts.homerepo) {
+    console.log('[agentic-tools] skipped homerepo layer: pass --homerepo <path>');
+  }
+}
+
 function shouldUseTui(opts) {
   return opts.command === 'install'
     && !opts.commands
@@ -352,6 +403,8 @@ async function runInteractiveInstall(opts, root) {
   }
   const cwd = process.cwd();
   const home = homedir();
+  checkHomerepo(opts.homerepo);
+  const homerepo = opts.homerepo ? resolve(opts.homerepo) : defaultHomerepo(cwd);
   const state = await runInstallerTui({
     catalog,
     cwd,
@@ -360,6 +413,7 @@ async function runInteractiveInstall(opts, root) {
       scope: opts.global ? 'global' : 'project',
       method: opts.link ? 'link' : 'copy',
       overwrite: Boolean(opts.force),
+      homerepo,
     },
   });
   if (!state) {
@@ -384,6 +438,7 @@ async function runInteractiveInstall(opts, root) {
       force: plan.overwrite,
     }, root);
   }
+  if (plan.agentsMd.length) reportAgentsMd(applyAgentsMd(plan.agentsMd, { force: plan.overwrite }));
   for (const skip of plan.skipped) {
     console.log(`[agentic-tools] skipped ${skip.name} command for ${skip.providers.map(providerLabel).join(', ')}: ${skip.reason}`);
   }
@@ -405,7 +460,8 @@ async function runInteractiveInstall(opts, root) {
 }
 
 async function runInstall(opts, root) {
-  if (opts.commands) runInstallCommands(opts, root);
+  if (opts.agentsMd) runInstallAgentsMd(opts);
+  else if (opts.commands) runInstallCommands(opts, root);
   else if (shouldUseTui(opts)) await runInteractiveInstall(opts, root);
   else runInstallSkills(opts, root);
 }

@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { targetDir } from './skills.mjs';
 import { commandTargetDir } from './commands.mjs';
 import { PSTACK } from './pstack.mjs';
+import { AGENTS_MD, planAgentsMd } from './agents-md.mjs';
 
 // One entry per CLI the installer knows. `agents` is the shared .agents store;
 // commands rendered as skills (the codex command target) go to that same store.
@@ -23,7 +24,7 @@ export function providerLabel(id) {
   return PROVIDER_BY_ID.get(id)?.label ?? id;
 }
 
-export function createInitialState(catalog, { scope = 'project', method = 'copy', overwrite = false } = {}) {
+export function createInitialState(catalog, { scope = 'project', method = 'copy', overwrite = false, homerepo } = {}) {
   return {
     step: 'providers',
     providerCursor: 0,
@@ -31,12 +32,14 @@ export function createInitialState(catalog, { scope = 'project', method = 'copy'
     items: [
       ...catalog.skills.map((skill) => ({ type: 'skill', name: skill.name, description: skill.description || '', selected: true })),
       ...catalog.commands.map((command) => ({ type: 'command', name: command.name, description: command.description || '', selected: true })),
+      { type: 'integration', name: AGENTS_MD.name, description: AGENTS_MD.description, selected: false },
       { type: 'integration', name: PSTACK.name, description: PSTACK.description, selected: false },
     ],
     itemCursor: 0,
     scope,
     method,
     overwrite,
+    homerepo,
     notice: '',
   };
 }
@@ -51,7 +54,8 @@ function hasInstallableWork(state) {
   const hasCommand = state.items.some((item) => item.type === 'command' && item.selected);
   const hasPstack = state.items.some((item) => item.type === 'integration' && item.name === PSTACK.name && item.selected)
     && providers.some((provider) => PSTACK.providers.includes(provider.id));
-  return (hasSkill && providers.some((provider) => provider.skillTarget))
+  const hasAgentsMd = state.items.some((item) => item.name === AGENTS_MD.name && item.type === 'integration' && item.selected);
+  return hasAgentsMd || (hasSkill && providers.some((provider) => provider.skillTarget))
     || (hasCommand && providers.some((provider) => provider.commandTarget))
     || hasPstack;
 }
@@ -208,7 +212,13 @@ export function buildPlan(state, { cwd = process.cwd(), home = homedir() } = {})
     ? [{ name: PSTACK.name, reason: 'pstack TUI install needs Claude Code or Codex; see install/pstack.md for Cursor, OpenCode, and Antigravity' }]
     : [];
 
+  const agentsMdSelected = state.items.some((item) => item.type === 'integration' && item.name === AGENTS_MD.name && item.selected);
+  const agentsMd = agentsMdSelected
+    ? planAgentsMd({ providers: providers.map((provider) => provider.id), cwd, home, homerepo: state.homerepo })
+    : [];
+
   return {
+    agentsMd,
     global,
     scope: state.scope,
     method: state.method,
@@ -222,7 +232,7 @@ export function buildPlan(state, { cwd = process.cwd(), home = homedir() } = {})
     skipped,
     selectedSkillCount: skillNames.length,
     selectedCommandCount: commandNames.length,
-    selectedIntegrationCount: pstackSelected ? 1 : 0,
+    selectedIntegrationCount: Number(pstackSelected) + Number(agentsMdSelected),
   };
 }
 
@@ -396,8 +406,11 @@ function renderReview(state, cols, rows, ctx) {
     body.push(`    ${paint(STYLE.yellow, `skipped ${skip.name}`)} ${paint(STYLE.dim, `for ${who} (${skip.reason})`)}`);
   }
   body.push('', `  ${paint(STYLE.bold, `Optional  ${plan.selectedIntegrationCount} selected`)}`);
-  if (plan.integrations.length === 0 && plan.skippedIntegrations.length === 0) {
+  if (plan.agentsMd.length === 0 && plan.integrations.length === 0 && plan.skippedIntegrations.length === 0) {
     body.push(`    ${paint(STYLE.dim, 'none')}`);
+  }
+  for (const entry of plan.agentsMd) {
+    body.push(`    ${pad(`agents.md ${entry.tier}`, 30)} ${paint(STYLE.green, pad('add section', 19))} ${paint(STYLE.dim, displayPath(entry.path, ctx))}`);
   }
   for (const entry of plan.integrations) {
     body.push(
