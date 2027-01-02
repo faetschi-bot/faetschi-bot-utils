@@ -15,57 +15,30 @@ The pack is language-agnostic: its prompts, skills, and commands are text the ag
 - An agent that can load skills or commands (e.g. Claude Code, Codex CLI, OpenCode, Pi, Antigravity).
   See [Use a skill](#use-a-skill) and [Use a command](#use-a-command).
 
-## Interactive installer
+## Install
 
-Run `npx agentic-tools install` in a terminal with no names or flags to open a
-three-step picker. Everything starts selected, so pressing Enter three times
-installs every skill and command to every provider. The TUI uses only Node
-built-ins (raw-mode keypresses and ANSI output), so it adds no dependency and
-needs no build step.
+Install the pack itself. This only puts it on disk — it does **not** add any
+skill to your agent; choose skills in [Use a skill](#use-a-skill).
 
-![Interactive installer, step 1: providers](./docs/tui-providers.png)
+- Install the released tarball (no npm registry account needed):
 
-1. **Providers.** Toggle Claude Code, Codex CLI, OpenCode, Pi, Antigravity, and
-   General (`.agents`). The hint on each row shows whether it takes skills,
-   commands, or both.
-2. **Skills & commands.**
-   - The list scrolls through the full catalog: `↑`/`↓`
-   move one row, PageUp/PageDown move a page, Home/End jump to the ends, and
-   the step header shows the visible range.
-   - The name column widens to fit the longest skill or command name. Toggle
-   individual items with space, or a whole group: `s` toggles all skills, `c`
-   toggles all commands, `a` toggles everything, including the optional
-   `pstack` entry at the end.
-   - `pstack` starts unselected. Selecting it with Claude Code or Codex CLI
-   as a provider runs that agent's plugin CLI
-   (`claude plugin marketplace add cursor/plugins`, then
-   `claude plugin install pstack@cursor-plugins`, or the `codex plugin`
-   equivalents). Claude Code honors Project/Global scope; Codex installs at
-   user scope. Other providers skip it; Cursor, OpenCode, and Antigravity users
-   follow [install/pstack.md](./install/pstack.md).
-4. **Review.** `s` switches Project/Global scope, `m` switches skills between
-   Copy and Link (links point into the shared `.agents/skills` store and install
-   its canonical copy automatically), and `f` toggles overwriting existing
-   destinations. The Optional section shows the pstack plugin targets, or the
-   skipped hint when neither Claude Code nor Codex CLI is selected. Enter
-   installs.
+  ```bash
+  npm i -D https://github.com/faetschi-bot/faetschi-bot-utils/releases/download/agentic-tools-latest/agentic-tools.tgz
+  ```
 
-![Interactive installer, step 2: skills](./docs/tui-items.png)
+- Or vendor it from the
+[`faetschi-bot-utils`](https://github.com/faetschi-bot/faetschi-bot-utils)
+monorepo (`agentic-tools/`):
 
-![Interactive installer, step 2: commands and optional pstack](./docs/tui-commands.png)
-
-If a command and a skill share a name and a provider would write both to the
-same directory (Codex and General `.agents` both write command skills to
-`.agents/skills`), the command is skipped and the review screen and install
-output say so. The other providers still receive it.
-
-![Interactive installer, step 3: review with pstack selected](./docs/tui-review.png)
-
-`npx agentic-tools install --global`, `--link`, and `--force` pre-seed the
-corresponding review options. Esc steps back, `q` or Ctrl+C cancels. Without a
-TTY (CI, pipes, `--json`) a bare `install` keeps the scripting error and the
-flag-based commands above stay unchanged.
-
+  ```bash
+  # Vendored copy
+  cp -r agentic-tools /path/to/project/tools/agentic-tools
+  node tools/agentic-tools/bin/agentic-tools.mjs doctor
+  
+  # Git submodule (share one copy across projects)
+  git submodule add https://github.com/faetschi-bot/faetschi-bot-utils tools/faetschi-bot-utils
+  node tools/faetschi-bot-utils/agentic-tools/bin/agentic-tools.mjs doctor
+  ```
 
 ## Tools/Skills/Commands
 
@@ -118,31 +91,55 @@ but are not installed or validated by the CLI. When a template should become an
 invokable slash command, adapt it into `commands/` and follow the
 [command authoring guide](#adding-a-command-maintainers).
 
-## Install
+## Interactive installer
 
-Install the pack itself. This only puts it on disk — it does **not** add any
-skill to your agent; choose skills in [Use a skill](#use-a-skill).
+Run `npx agentic-tools install` in a terminal with no names or flags to open a
+three-step picker. Everything starts selected, so pressing Enter three times
+installs every skill and command to every provider.
 
-Install the released tarball (no npm registry account needed):
+![Interactive installer, step 1: providers](./docs/tui-providers.png)
 
-```bash
-npm i -D https://github.com/faetschi-bot/faetschi-bot-utils/releases/download/agentic-tools-latest/agentic-tools.tgz
-npx agentic-tools doctor
-```
+1. **Providers.** Toggle Claude Code, Codex CLI, OpenCode, Pi, Antigravity, and
+   General (`.agents`). The hint on each row shows whether it takes skills,
+   commands, or both.
+2. **Skills & commands.**
+   - The list scrolls through the full catalog: `↑`/`↓`
+   move one row, PageUp/PageDown move a page, Home/End jump to the ends, and
+   the step header shows the visible range.
+   - The name column widens to fit the longest skill or command name. Toggle
+   individual items with space, or a whole group: `s` toggles all skills, `c`
+   toggles all commands, `a` toggles everything, including the optional
+   `pstack` entry at the end.
+   - `pstack` starts unselected. Selecting it with Claude Code or Codex CLI
+   as a provider runs that agent's plugin CLI
+   (`claude plugin marketplace add cursor/plugins`, then
+   `claude plugin install pstack@cursor-plugins`, or the `codex plugin`
+   equivalents). Claude Code honors Project/Global scope; Codex installs at
+   user scope. Other providers skip it; Cursor, OpenCode, and Antigravity users
+   follow [install/pstack.md](./install/pstack.md).
+4. **Review.** `s` switches Project/Global scope, `m` switches skills between
+   Copy and Link (links point into the shared `.agents/skills` store and install
+   its canonical copy automatically), and `f` toggles overwriting existing
+   destinations. The Optional section shows the pstack plugin targets, or the
+   skipped hint when neither Claude Code nor Codex CLI is selected. Enter
+   installs.
 
-Or vendor it from the
-[`faetschi-bot-utils`](https://github.com/faetschi-bot/faetschi-bot-utils)
-monorepo (`agentic-tools/`):
+![Interactive installer, step 2: skills](./docs/tui-items.png)
 
-```bash
-# Vendored copy
-cp -r agentic-tools /path/to/project/tools/agentic-tools
-node tools/agentic-tools/bin/agentic-tools.mjs doctor
+![Interactive installer, step 2: commands and optional pstack](./docs/tui-commands.png)
 
-# Git submodule (share one copy across projects)
-git submodule add https://github.com/faetschi-bot/faetschi-bot-utils tools/faetschi-bot-utils
-node tools/faetschi-bot-utils/agentic-tools/bin/agentic-tools.mjs doctor
-```
+If a command and a skill share a name and a provider would write both to the
+same directory (Codex and General `.agents` both write command skills to
+`.agents/skills`), the command is skipped and the review screen and install
+output say so. The other providers still receive it.
+
+![Interactive installer, step 3: review with pstack selected](./docs/tui-review.png)
+
+`npx agentic-tools install --global`, `--link`, and `--force` pre-seed the
+corresponding review options. Esc steps back, `q` or Ctrl+C cancels. Without a
+TTY (CI, pipes, `--json`) a bare `install` keeps the scripting error and the
+flag-based commands above stay unchanged.
+
 
 ## CLI
 
